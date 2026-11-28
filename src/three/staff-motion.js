@@ -4,8 +4,7 @@ import * as THREE from 'three';
 // it its arms, spine and head are posed for the job at its post. staffPose() says where the hands go and how the body
 // leans, as a pure function of the role and the post's clock; poseStaff() reaches the hands there with two-bone IK.
 // Stations use their own motion clock (station-motion.js's CYCLE), so the packer's hands come down with the press ram
-// and the pickup clerk lifts a bag as the counter's bag lifts off. The hands keep the idle's wrists (no bent-back
-// wrists): only the upper arm and forearm are turned.
+// and the pickup clerk lifts a bag as the counter's bag lifts off. Wrist accents don't move the wrist contact point.
 // Body frame (the model's own): +z forward, +y up, +x the figure's left. Hand targets are given from the shoulder in
 // units of the arm's full reach, with x outward from that arm's side, so one pose fits every model.
 
@@ -16,6 +15,10 @@ const ease = v => { v = clamp01(v); return v * v * (3 - 2 * v); };
 const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 // A bump that rises and falls inside [from, to] of a 0..1 phase.
 const bump = (p, from, to) => Math.sin(Math.PI * clamp01((p - from) / (to - from)));
+const ramp = (p, a, b) => ease((p - a) / (b - a));
+// An intentional approach, brief hold and recovery with no velocity jump at the boundaries.
+const phrase = (p, a, b, c, d) => ramp(p, a, b) * (1 - ramp(p, c, d));
+const deskFocusAt = p => phrase(p, .05, .27, .66, .90);
 const blendPose = (a, b, t) => ({ lean: a.lean + (b.lean - a.lean) * t, yaw: a.yaw + (b.yaw - a.yaw) * t, pitch: a.pitch + (b.pitch - a.pitch) * t, left: mix(a.left, b.left, t), right: mix(a.right, b.right, t) });
 // A hash in 0..1 for picking the next spot from a whole number.
 const pick = (n, salt) => { const s = Math.sin(n * 12.9898 + salt * 78.233) * 43758.5453; return s - Math.floor(s); };
@@ -31,28 +34,32 @@ export function staffPose(role, clock, act = 1) {
   switch (role) {
     case 'seeds': {
       // Dibbing seeds into the tray: the right hand presses one cell after another along the row, the left steadies it.
-      const beat = t * 1.3, cell = Math.floor(beat), p = beat - cell, dip = bump(p, .25, .75);
+      const beat = t * 1.3, cell = Math.floor(beat), p = beat - cell, dip = phrase(p, .22, .46, .53, .76);
       // Along the row and back (cells 0 1 2 3 4 3 2 1), a cell each beat.
       const row = c => { c %= 8; return -.25 + .125 * (c < 5 ? c : 8 - c); };
-      const along = row(cell), next = row(cell + 1), x = p > .75 ? along + (next - along) * ease((p - .75) / .25) : along;
-      return { lean: .22, yaw: -x * .5, pitch: .38, left: [.05, -.62, .5], right: [x, -.5 - .14 * dip, .62] };
+      const along = row(cell), next = row(cell + 1), x = along + (next - along) * ramp(p, .76, 1);
+      const eyes = along + (next - along) * ramp(p, .66, .94);
+      return { lean: .22, yaw: -eyes * .55, pitch: .34 + .12 * phrase(p, .14, .4, .57, .84), left: [.05, -.62, .5], right: [x, -.5 - .14 * dip, .62] };
     }
     case 'grow': {
       // Tending the plants: the right hand goes from plant to plant and works through the leaves; eyes follow it.
       const span = 3, n = Math.floor(t / span), p = (t - n * span) / span;
       const at = k => [-.2 + .45 * pick(k, 1), -.42 + .2 * pick(k, 2), .72 + .12 * pick(k, 3)];
       const hand = p < .3 ? mix(at(n - 1), at(n), ease(p / .3)) : at(n);
-      const work = p > .3 ? Math.sin((p - .3) * 26) * .035 : 0;
-      hand[0] += work; hand[1] += Math.abs(work) * .6;
-      return { lean: .12, yaw: -hand[0] * .6, pitch: .15 - hand[1] * .3, left: null, right: hand };
+      const touch = phrase(p, .31, .43, .48, .62), turnLeaf = phrase(p, .61, .71, .76, .9);
+      hand[0] += .045 * touch - .032 * turnLeaf;
+      hand[1] += .026 * touch - .02 * turnLeaf;
+      const eyes = mix(at(n - 1), at(n), ramp(p, 0, .22));
+      return { lean: .12, yaw: -eyes[0] * .72, pitch: .15 - eyes[1] * .3 + .055 * touch, left: null, right: hand };
     }
     case 'harvest': {
       // Trimming at the board: the left hand holds the plant, the right snips round it, and every few seconds lays a
       // trimmed bud out on the tray at its side.
-      const span = CYCLE[2] / 3, p = (t % span) / span, lay = bump(p, .72, 1);
-      const snip = Math.sin(t * 13) * .025, round = Math.sin(t * 1.7) * .06;
-      const right = mix([-.02 + round, -.48 + snip, .5], [.32, -.62, .42], lay);
-      return { lean: .3, yaw: -.25 * lay, pitch: .45, left: [-.08, -.5, .55], right };
+      const span = CYCLE[2] / 3, p = (t % span) / span, lay = phrase(p, .72, .84, .88, 1);
+      const snip = phrase(p, .09, .20, .23, .37) + phrase(p, .38, .50, .53, .68);
+      const round = .05 * phrase(p, .2, .39, .54, .72);
+      const right = mix([-.02 + round, -.46 - .055 * snip, .5], [.32, -.62, .42], lay);
+      return { lean: .3, yaw: -.25 * phrase(p, .66, .81, .89, 1), pitch: .36 + .12 * snip - .08 * lay, left: [-.08, -.5, .55], right };
     }
     case 'pack': {
       // The press stroke (as station-motion moves PressRam: .1 to .35 of the cycle) with both hands on its handle,
@@ -66,12 +73,14 @@ export function staffPose(role, clock, act = 1) {
       return blendPose(fill(0), handle(0), ease((p - .87) / .1));
     }
     case 'desk': {
-      // At the order desk: typing while a customer orders, glancing up at them now and then; hands rest on the desk.
-      const type = act * .03, look = act * (Math.sin(t * .9) > .6 ? 1 : 0);
+      // Listen → check the screen and type → look back up. The gaze leads the fingers in and follows them out.
+      const p = (t % CYCLE[4]) / CYCLE[4], type = act * phrase(p, .22, .31, .67, .79);
+      const check = deskFocusAt(p), listen = act * (1 - check);
+      const keyBeat = t * 6, tap = phase => phrase(phase % 1, 0, .24, .42, .92);
       return {
-        lean: .1, yaw: 0, pitch: .3 - .35 * look,
-        left: [.04, -.55 + type * Math.max(0, Math.sin(t * 19)), .55],
-        right: [.04, -.55 + type * Math.max(0, Math.sin(t * 19 + 2.2)), .57],
+        lean: .1, yaw: .035 * check, pitch: .25 + .09 * check - .28 * listen,
+        left: [.04, -.55 + .03 * type * tap(keyBeat * .5), .55],
+        right: [.04, -.55 + .03 * type * tap(keyBeat * .5 + .5), .57],
       };
     }
     case 'pickup': case 'window': {
@@ -108,9 +117,9 @@ export function staffPose(role, clock, act = 1) {
     }
     case 'host': {
       // The lounge host: hands loosely together, looking over the roof, and now and then a welcoming open hand.
-      const span = 9, p = (t % span) / span, wave = bump(p, .6, .9);
+      const span = 9, p = (t % span) / span, wave = phrase(p, .6, .71, .76, .9);
       return {
-        lean: 0, yaw: .4 * Math.sin(t * .35) + .3 * wave, pitch: .05,
+        lean: 0, yaw: .32 * Math.sin(t * .35) + .3 * phrase(p, .53, .69, .78, .93), pitch: .05 - .13 * wave,
         left: [-.38, -.62, .42], right: mix([-.34, -.62, .45], [.45, -.32, .62], wave),
       };
     }
@@ -131,13 +140,16 @@ export const UPRIGHT_LEAN = 0, UPRIGHT_NOD = .3, CHEST_UP = .06;
 // slow small sway so it is never frozen. Hand bone axes: y runs to the fingertips, x across the spread, z the palm.
 export const HAND_CURL = .55, HAND_TWIST = .6, HAND_SWAY = .07, HAND_NARROW = .72, HAND_SHORT = .9;
 const POSED = [A + 'Spine', A + 'Spine2', A + 'Neck', A + 'Head', ...ARM.left.slice(0, 2), ...ARM.right.slice(0, 2)];
+const OVERLAY = [...POSED, ARM.left[2], ARM.right[2]];
 
 // The bones one staff copy needs (null when its skeleton isn't the Mixamo one these poses are for).
 export function bindStaff(body) {
   const bones = {};
   body.traverse(o => { if (o.isBone && o.name.startsWith(A)) bones[o.name.replace(':', '')] = o; });
   if (!POSED.every(n => bones[n]) || !bones[ARM.left[2]] || !bones[ARM.right[2]]) return null;
-  return { body, bones, idle: POSED.map(() => new THREE.Quaternion()), targets: {}, weight: 0 };
+  return { body, bones, idle: POSED.map(() => new THREE.Quaternion()), targets: {}, weight: 0,
+    workState: { id: null, role: null, clock: 0, act: 0, weight: 0, variation: 0 },
+    base: OVERLAY.map(n => ({ bone: bones[n], quaternion: new THREE.Quaternion(), scale: new THREE.Vector3() })), baseSaved: false };
 }
 
 const inv = new THREE.Matrix4(), rel = new THREE.Matrix4(), scale = new THREE.Vector3();
@@ -145,6 +157,69 @@ const pq = new THREE.Quaternion(), bq = new THREE.Quaternion(), dq = new THREE.Q
 const sp = new THREE.Vector3(), ep = new THREE.Vector3(), hp = new THREE.Vector3(), tp = new THREE.Vector3();
 const u = new THREE.Vector3(), v = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3();
 const ce = new THREE.Vector3(), cw = new THREE.Vector3(), X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0);
+
+// The mixer may not write unchanged or absent channels. Restore last frame's clean animation values before it runs,
+// including hand scale on unkeyed rigs. Snapshot once before any staff/carry overlay; never cache a posed transform.
+export function restoreStaffBase(rig) {
+  if (!rig?.baseSaved) return;
+  for (const b of rig.base) { b.bone.quaternion.copy(b.quaternion); b.bone.scale.copy(b.scale); }
+  rig.baseSaved = false;
+}
+export function captureStaffBase(rig) {
+  if (!rig || rig.baseSaved) return;
+  for (const b of rig.base) { b.quaternion.copy(b.bone.quaternion); b.scale.copy(b.bone.scale); }
+  rig.baseSaved = true;
+}
+
+function characterVariation(id) {
+  const text = String(id); let hash = 2166136261;
+  for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 16777619);
+  hash ^= hash >>> 16; hash = Math.imul(hash, 0x7feb352d); hash ^= hash >>> 15;
+  return (hash >>> 0) / 2147483648 - 1;
+}
+
+// Advance only on simulation time. On a role change, finish releasing the old pose into idle before taking up
+// the next role. A different occupant of a pooled model never inherits the previous person's work state.
+export function advanceStaffWork(state, id, request, dt, still = false) {
+  if (state.id !== id) {
+    state.id = id; state.role = null; state.weight = 0; state.clock = 0; state.act = 0;
+    state.variation = characterVariation(id);
+  }
+  const role = request?.role || null;
+  if (still) {
+    state.role = role; state.weight = role ? 1 : 0;
+    state.clock = 6.3; state.act = role === 'desk' || role === 'guard' || role === 'window' ? 0 : 1;
+  } else if (dt > 0) {
+    if (state.role && state.role !== role) {
+      state.weight = Math.max(0, state.weight - dt * 2.5);
+      if (state.weight === 0) state.role = null;
+    } else if (role) {
+      if (!state.role) state.act = role === 'desk' ? 0 : (request.act ?? 1);
+      state.role = role;
+      state.clock = request.clock || 0;
+      // The clerk takes a beat to react to the current customer. Do not filter the ID-check or bag-handoff phase.
+      const act = clamp01(request.act ?? 1);
+      state.act = role === 'desk' ? state.act + (act - state.act) * (1 - Math.exp(-dt * (act > state.act ? 8 : 5))) : act;
+      state.weight = Math.min(1, state.weight + dt * 2);
+    }
+  }
+  return state;
+}
+
+// Small, job-led accents. Variation changes emphasis, not the phase/position of a prop contact.
+function emphasis(role, t, act) {
+  switch (role) {
+    case 'seeds': return phrase((t * 1.3) % 1, .12, .39, .55, .83);
+    case 'grow': return phrase((t % 3) / 3, .12, .36, .70, .96);
+    case 'harvest': return phrase((t % (CYCLE[2] / 3)) / (CYCLE[2] / 3), .64, .83, .9, 1);
+    case 'pack': return bump((t / CYCLE[3]) % 1, .1, .35);
+    case 'desk': return act * deskFocusAt((t / CYCLE[4]) % 1);
+    case 'pickup': case 'window': return act * phrase((t / CYCLE[5]) % 1, .3, .55, .81, 1);
+    case 'guard': return phrase(act, .09, .22, .62, .92);
+    case 'host': return phrase((t / 9) % 1, .53, .69, .78, .93);
+    default: return 0;
+  }
+}
 // A bone's position and rotation in the body frame. Taking the body's world matrix back out cancels the map's
 // non-uniform height scale on the holder, so these are rigid.
 function inBody(bone, pos, quat) {
@@ -178,7 +253,7 @@ function reach(bones, names, side, target) {
 
 // Poses one staff copy for its post, after its mixer has played the idle. w (0..1) eases between the idle and the
 // work pose, so a figure settles into work rather than snapping. Returns the hand targets (body frame) for tests.
-export function poseStaff(rig, role, clock, act, w = 1) {
+export function poseStaff(rig, role, clock, act = 1, w = 1, variation = 0) {
   const pose = staffPose(role, clock, act);
   if (!rig || !pose || w <= 0) return null;
   const { body, bones } = rig;
@@ -199,22 +274,28 @@ export function poseStaff(rig, role, clock, act, w = 1) {
   });
   spine.forEach((bone, i) => bone.quaternion.copy(rig.idle[i]));
   lean(pose.lean * UPRIGHT_LEAN);
-  turnAbout(spine[1], X, -CHEST_UP);
-  turnAbout(bones[A + 'Neck'], Y, pose.yaw * .5); turnAbout(bones[A + 'Head'], Y, pose.yaw * .5);
-  turnAbout(bones[A + 'Head'], X, pose.pitch * UPRIGHT_NOD);
+  const accent = emphasis(role, clock || 0, act), personal = 1 + .14 * variation;
+  turnAbout(spine[1], X, -CHEST_UP + .018 * accent * personal);
+  turnAbout(spine[1], Y, .055 * pose.yaw + .006 * variation * accent);
+  turnAbout(bones[A + 'Neck'], Y, pose.yaw * .5 * personal); turnAbout(bones[A + 'Head'], Y, pose.yaw * .5 * personal);
+  turnAbout(bones[A + 'Head'], X, pose.pitch * UPRIGHT_NOD * personal);
   arms.forEach(([arm, side]) => reach(bones, ARM[arm], side, out[arm]));
   if (w < 1) POSED.forEach((n, i) => bones[n].quaternion.slerp(rig.idle[i], 1 - w));
-  arms.forEach(([arm, side]) => relaxHand(bones[ARM[arm][2]], side, (clock || 0) + (side > 0 ? 0 : 1.9), w));
+  arms.forEach(([arm, side]) => {
+    const contact = role === 'pack' || role === 'pickup' || role === 'window' || role === 'guard';
+    relaxHand(bones[ARM[arm][2]], side, (clock || 0) + (side > 0 ? 0 : 1.9), w, accent, contact);
+  });
   return out;
 }
 // Relaxes a working hand (after the mixer's idle has set it): a soft curl toward the palm with a slow, small sway,
 // the palm turned in and the fingers drawn in. side is +1 for the left hand, -1 the right; w eases it in with the work
 // pose. Only the hand bone itself turns and narrows, so where the hand reaches (the wrist) is unchanged.
 const hq = new THREE.Quaternion(), he = new THREE.Euler();
-export function relaxHand(hand, side, t, w = 1) {
+export function relaxHand(hand, side, t, w = 1, accent = 0, contact = false) {
   if (!hand || w <= 0) return;
   const sway = Math.sin(t * .8) * .6 + Math.sin(t * 1.9 + 1) * .4;
-  he.set(w * (HAND_CURL + HAND_SWAY * sway), -w * side * HAND_TWIST, w * side * HAND_SWAY * .5 * Math.sin(t * .6 + 2));
+  const free = contact ? 1 - .8 * accent : 1 - .4 * accent;
+  he.set(w * (HAND_CURL - .05 * accent + HAND_SWAY * sway * free), -w * side * (HAND_TWIST - .04 * accent), w * side * HAND_SWAY * .5 * Math.sin(t * .6 + 2) * free);
   hand.quaternion.multiply(hq.setFromEuler(he));
   hand.scale.set(hand.scale.x * (1 - (1 - HAND_NARROW) * w), hand.scale.y * (1 - (1 - HAND_SHORT) * w), hand.scale.z);
 }

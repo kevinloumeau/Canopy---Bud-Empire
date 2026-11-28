@@ -27,7 +27,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { clone as cloneRigged } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { bindStaff, poseStaff, poseCarry } from './staff-motion.js';
+import { bindStaff, poseStaff, poseCarry, advanceStaffWork, restoreStaffBase, captureStaffBase } from './staff-motion.js';
 import { createMapCamera, frameMapCamera, HEIGHT_SCALE } from './camera.js';
 
 // Blender models are built in metres; the map draws 1.69 units a metre (layout.fixtures use the same scale).
@@ -1232,19 +1232,21 @@ export function createMap3D(canvas, layout) {
       const loop = copy.walk.getClip().duration;
       copy.walk.time = (((c.ground || 0) / WALK_LOOP) % 1 + 1) % 1 * loop;
       copy.walk.setEffectiveWeight(amount); copy.idle.setEffectiveWeight(1 - amount);
+      // A frozen or unkeyed mixer channel may still contain last frame's procedural pose.
+      restoreStaffBase(copy.rig);
       copy.mixer.update(c.still ? 0 : stepSeconds);
-      // Staff work their post over the idle (staff-motion.js), easing in when a copy takes up a new job.
-      if (copy.rig) {
-        const role = c.work && c.work.role;
-        if (copy.rig.role !== role) { copy.rig.role = role; copy.rig.weight = 0; }
-        if (role) {
-          copy.rig.weight = c.still ? 1 : Math.min(1, copy.rig.weight + stepSeconds * 2);
-          poseStaff(copy.rig, role, c.work.clock, c.work.act, ease01(copy.rig.weight));
+      const workState = copy.rig?.workState;
+      if (workState && (c.work || workState.role)) {
+        const work = advanceStaffWork(workState, c.id, c.work, stepSeconds, c.still);
+        if (work.role && work.weight > 0) {
+          captureStaffBase(copy.rig);
+          poseStaff(copy.rig, work.role, work.clock, work.act, ease01(work.weight), work.variation);
         }
       }
       // The bag arm settles in over a third of a second as the order is handed over, and swings with the stride.
       copy.carry = c.bag ? (c.still ? 1 : Math.min(1, copy.carry + stepSeconds * 3)) : 0;
       if (c.bag) {
+        if (copy.carry > 0) captureStaffBase(copy.rig);
         poseCarry(copy.rig, amount * Math.sin(copy.walk.time / loop * 2 * Math.PI), ease01(copy.carry));
         hangBag(copy, yaw, c.still ? 0 : stepSeconds);
       }

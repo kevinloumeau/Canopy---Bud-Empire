@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneRigged } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { staffPose, bindStaff, poseStaff, poseCarry, handInBody, relaxHand, HAND_NARROW, STATION_ROLES } from '../src/three/staff-motion.js';
+import { staffPose, bindStaff, poseStaff, poseCarry, handInBody, relaxHand, HAND_NARROW, STATION_ROLES, advanceStaffWork, captureStaffBase, restoreStaffBase } from '../src/three/staff-motion.js';
 import { CYCLE } from '../src/three/station-motion.js';
 
 const ROLES = [...STATION_ROLES, 'window', 'guard', 'host'];
@@ -54,7 +54,7 @@ test('the packer bears down as the press ram drops, and the pickup clerk holds t
   assert.deepEqual(staffPose('pickup', CYCLE[5] * .75, 0).right, rest);
 });
 
-for (const file of ['green-uniform-woman.glb', 'chef.glb', 'security-guard.glb', 'staff-young.glb']) test(file + ': hands reach their targets on the real skeleton', async () => {
+for (const file of ['green-uniform-woman.glb', 'chef.glb', 'security-guard.glb', 'staff-young.glb', 'staff-packing-linen.glb', 'staff-window-hijab.glb', 'staff-lounge-sweater.glb']) test(file + ': hands reach their targets on the real skeleton', async () => {
   const gltf = await parse(file), body = cloneRigged(gltf.scene), holder = new THREE.Group();
   holder.add(body); holder.scale.set(1.69, 1.69 / 1.3, 1.69); holder.rotation.y = .7;
   const mixer = new THREE.AnimationMixer(body);
@@ -128,5 +128,80 @@ test('working hands relax: curled toward the palm, fingers drawn in, gently movi
     assert.ok(Math.max(...seen) - Math.min(...seen) > .05, 'the hand moves a little');
     tip(side, 3, 0);
     assert.ok(hand.quaternion.angleTo(new THREE.Quaternion()) < 1e-9 && hand.scale.x === 1, 'w 0 leaves the idle hand');
+  }
+});
+
+test('desk listens, checks the work and looks up without a gaze snap', () => {
+  const pitch = t => staffPose('desk', t, 1).pitch;
+  assert.ok(pitch(1.3) - pitch(.2) > .28);
+  assert.ok(pitch(1.3) - pitch(2.9) > .28);
+  for (let f = 1; f <= 720; f++) assert.ok(Math.abs(pitch(f / 60) - pitch((f - 1) / 60)) < .02);
+  assert.equal(staffPose('desk', .85, 0).right[1], -.55);
+});
+
+test('same staff member releases the prior role before entering a new one; pause holds phase and weight', () => {
+  const work = {}, desk = {role:'desk',clock:1,act:1}, pack = {role:'pack',clock:1.35,act:1};
+  advanceStaffWork(work, 'desk0', desk, .1);
+  assert.ok(work.weight > 0 && work.weight < 1 && work.act > 0 && work.act < 1);
+  for(let i=0;i<10;i++)advanceStaffWork(work, 'desk0', desk, .1);
+  const full = {...work};
+  advanceStaffWork(work, 'desk0', null, 0); assert.deepEqual(work, full);
+  advanceStaffWork(work, 'desk0', pack, .1);
+  assert.equal(work.role, 'desk'); assert.equal(work.clock, 1); assert.equal(work.weight, .75);
+  for(let i=0;i<3;i++)advanceStaffWork(work, 'desk0', pack, .1);
+  assert.equal(work.role, null); assert.equal(work.weight, 0);
+  advanceStaffWork(work, 'desk0', pack, .1); assert.equal(work.role, 'pack'); assert.equal(work.weight, .2);
+  advanceStaffWork(work, 'desk0', null, .1); assert.equal(work.weight, 0);
+  advanceStaffWork(work, 'desk1', desk, .1);
+  assert.notEqual(work.variation, full.variation); assert.equal(work.weight, .2);
+  advanceStaffWork(work, 'desk0', desk, .1); assert.equal(work.variation, full.variation);
+});
+
+test('reduced motion holds a representative pose despite advancing host, guard and desk inputs', () => {
+  for(const role of ['host','guard','desk','window','pickup']) {
+    const work = {};
+    advanceStaffWork(work, role, {role,clock:1,act:.25}, 1/60, true);
+    const first = {...work};
+    advanceStaffWork(work, role, {role,clock:19,act:.85}, 1/60, true);
+    assert.deepEqual(work, first); assert.equal(work.weight, 1);
+    if (['guard','window','desk'].includes(role)) assert.equal(work.act, 0);
+  }
+});
+
+test('procedural wrist pose and scale do not accumulate on a paused mixer with missing wrist channels', async () => {
+  const {scene:body,animations} = await parse('staff-young.glb');
+  const source = animations.find(c => /^Idle/.test(c.name));
+  const idle = new THREE.AnimationClip('no wrist keys', source.duration, source.tracks.filter(t => !/Hand\.(quaternion|scale)$/.test(t.name)));
+  const mixer = new THREE.AnimationMixer(body), rig = bindStaff(body), hand = body.getObjectByName('mixamorigRightHand');
+  mixer.clipAction(idle).play(); mixer.update(.2);
+  const base = hand.quaternion.clone(), baseScale = hand.scale.clone();
+  let result;
+  for(let i=0;i<80;i++) {
+    restoreStaffBase(rig); mixer.update(0); captureStaffBase(rig);
+    poseStaff(rig, 'pack', 1.35, 1, .8);
+    if(!result) result = [hand.quaternion.clone(), hand.scale.clone()];
+    assert.ok(hand.quaternion.angleTo(result[0]) < 1e-6);
+    assert.ok(hand.scale.distanceTo(result[1]) < 1e-9);
+  }
+  restoreStaffBase(rig); mixer.update(0);
+  assert.ok(hand.quaternion.angleTo(base) < 1e-6);
+  assert.ok(hand.scale.distanceTo(baseScale) < 1e-9);
+});
+
+test('upper-body follow-through keeps the feet on their idle transforms and the head within 15 mm in depth', async () => {
+  for(const file of ['green-uniform-man.glb','chef.glb','staff-gray.glb','security-guard.glb']) {
+    const {scene:body,animations} = await parse(file), rig = bindStaff(body), mixer = new THREE.AnimationMixer(body);
+    mixer.clipAction(animations.find(c => /^Idle/.test(c.name))).play();
+    const nodes = ['Head','LeftFoot','RightFoot','LeftToeBase','RightToeBase'].map(n => body.getObjectByName('mixamorig'+n));
+    const points = () => nodes.map(n => n.getWorldPosition(new THREE.Vector3()));
+    for(const role of ROLES) for(let f = 0; f < 24; f++) {
+      restoreStaffBase(rig); mixer.setTime(f / 13); const base = points(); captureStaffBase(rig);
+      const act = role === 'guard' ? f / 23 : 1;
+      const targets = poseStaff(rig, role, f / 5, act, 1, f % 2 ? .9 : -.9), work = points();
+      assert.ok(Math.abs(work[0].z - base[0].z) < .015, `${file}: ${role} head depth`);
+      for(let i=1;i<nodes.length;i++) assert.ok(work[i].distanceTo(base[i]) < 1e-8, `${file}: ${role} shifted a foot`);
+      for(const arm of ['left','right']) if(targets[arm]) assert.ok(handInBody(rig,arm).distanceTo(targets[arm]) < .03, `${file}: ${role} ${arm} contact`);
+    }
+    restoreStaffBase(rig);
   }
 });
