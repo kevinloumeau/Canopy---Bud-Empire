@@ -1,0 +1,80 @@
+/* The restock card (restock-ui.js): the store's forest-glass dialog, standing on its own rules so the same file drives
+   the playable preview. Brass stays the next buy's: stars are gold, the one main action (Collect) is cream.
+   Text is one size on every phone; the jars and shelves take the extra width (canopy sheet-scale rules 1 and 2). */
+.restock-wrap{position:fixed;z-index:60;inset:0;display:grid;place-items:center;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));background:#04100ab8;font-family:'Bricolage Grotesque',system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.restock-wrap[hidden]{display:none}
+.restock{box-sizing:border-box;display:flex;flex-direction:column;gap:12px;width:min(380px,100%);max-height:100%;padding:16px;border:1px solid #e4f9e133;border-radius:24px;color:var(--ui-ink);background:linear-gradient(145deg,#d1e8cc14,#153e2208 42%),rgba(18,56,30,.96);box-shadow:inset 0 1px 0 #f3ffe52b,0 12px 28px #00000055;text-align:left;animation:restock-in .28s cubic-bezier(.16,1,.3,1) both}
+.restock *{box-sizing:border-box}
+.restock-head{display:flex;align-items:center;justify-content:space-between}
+.restock-head h2{margin:0;font-size:20px;line-height:1.1;font-weight:700;letter-spacing:-.02em;color:var(--ui-ink)}
+.restock-close{width:36px;height:36px;min-height:0;padding:0;border:0;border-radius:50%;background:#ecffe60d;color:var(--ui-ink);font:400 22px/1 system-ui,sans-serif;cursor:pointer}
+
+/* The meter: three stars, each leading the bar that keeps it. The right-hand bar drains first. */
+.restock-meter{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.restock-star{display:flex;align-items:center;gap:6px;min-width:0}
+.restock-star svg{flex:none;width:20px;height:20px;fill:var(--ui-gold);filter:drop-shadow(0 1px 2px #06180c80);transition:fill .25s ease,transform .25s cubic-bezier(.3,1.4,.5,1)}
+.restock-star i{flex:1;height:6px;border-radius:3px;background:#00000038;box-shadow:inset 0 0 0 1px #ffffff12;overflow:hidden}
+.restock-star b{display:block;width:100%;height:100%;border-radius:3px;background:linear-gradient(90deg,#e7b94a,#f3d98f);transform-origin:left center}
+.restock-star.is-lost svg{fill:#ffffff26;filter:none;transform:scale(.86)}
+
+.restock-hint{margin:-2px 0 -4px;font-size:13px;line-height:1.3;font-weight:500;color:var(--ui-soft);text-align:center;text-wrap:balance}
+.restock-hint[hidden]{display:none}
+
+/* The rack: shelves side by side, bottoms level, with room above for the lifted jar. Each shelf is tinted with its
+   strain's colour and carries the strain on its tag; the cart is dashed, on wheels, tagged with the delivery box. */
+.restock-rack{position:relative;padding-top:38px;touch-action:none}
+.restock-bays{display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,68px));justify-content:center;align-items:end;gap:6px}
+.restock-bay{display:flex;flex-direction:column;gap:6px;min-width:0;min-height:0;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.restock-slots{position:relative;display:flex;flex-direction:column;gap:2px;padding:4px;border-radius:14px;background:var(--ui-well);box-shadow:inset 0 0 0 1px #ffffff1f;transition:box-shadow .2s ease,background-color .2s ease}
+@supports (background:color-mix(in srgb,red 10%,blue)){
+  .restock-bay:not(.is-cart) .restock-slots{background:color-mix(in srgb,var(--tint) 11%,#0000002b);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tint) 34%,transparent)}
+  .restock-bay.is-done .restock-slots{background:color-mix(in srgb,var(--tint) 20%,#0000001f);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--tint) 85%,transparent)}
+  .restock-bay:not(.is-cart) .restock-tag{background:color-mix(in srgb,var(--tint) 24%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tint) 40%,transparent)}}
+.restock-slot{display:block;width:100%;aspect-ratio:1;border-radius:10px;box-shadow:inset 0 -2px 0 #ffffff14}
+.restock-bay.is-picked .restock-slots{box-shadow:inset 0 0 0 1.5px #f2f0e699}
+.restock-bay.is-over .restock-slots{box-shadow:inset 0 0 0 2px var(--ui-leaf-glow)}
+.restock-bay.is-full .restock-slots{animation:restock-full .28s ease}
+.restock-bay.is-cart .restock-slots{padding:3px;border:1.5px dashed #f2f0e652;background:#ffffff08;box-shadow:none}
+.restock-bay.is-cart .restock-slots::before,.restock-bay.is-cart .restock-slots::after{content:'';position:absolute;bottom:-6px;width:7px;height:7px;border-radius:50%;background:#c9d4c2;box-shadow:0 0 0 1.5px #12381e}
+.restock-bay.is-cart .restock-slots::before{left:20%}.restock-bay.is-cart .restock-slots::after{right:20%}
+.restock-tag{position:relative;display:grid;place-items:center;height:26px;border-radius:9px;background:#ffffff14}
+.restock-tag img{width:auto;height:20px;max-width:80%;object-fit:contain;pointer-events:none;transition:opacity .2s ease,transform .2s ease}
+.restock-tag svg{position:absolute;width:18px;height:18px;fill:none;stroke:var(--tint);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;opacity:0;transform:scale(.5);transition:opacity .2s ease,transform .3s cubic-bezier(.3,1.5,.5,1)}
+.restock-bay.is-done .restock-tag img{opacity:0;transform:scale(.6)}
+.restock-bay.is-done .restock-tag svg{opacity:1;transform:none}
+.restock-bay.is-cart .restock-tag{background:none}
+.restock-bay:focus-visible .restock-slots{outline:2px solid var(--ui-ink);outline-offset:2px}
+
+.restock-jars{position:absolute;inset:0;pointer-events:none}
+.restock-jar{position:absolute;left:0;top:0;display:grid;place-items:center;transition:transform .22s cubic-bezier(.3,1.2,.5,1);will-change:transform}
+.restock-jar img{width:86%;height:86%;margin-bottom:9%;object-fit:contain;filter:drop-shadow(0 3px 3px #06180c8c);transition:transform .18s cubic-bezier(.3,1.4,.5,1),filter .18s ease}
+.restock-jar.is-moving{z-index:2}
+.restock-jar.is-up{z-index:3}
+.restock-jar.is-up img{transform:scale(1.12);filter:drop-shadow(0 8px 7px #06180c99)}
+.restock-jar.is-drag{z-index:4;transition:none}
+.restock-jar.is-landed img{animation:restock-land .34s cubic-bezier(.3,1.3,.5,1)}
+.restock-rack.is-done .restock-jar img{animation:restock-cheer .5s cubic-bezier(.3,1.3,.5,1)}
+
+/* The footer: what the job pays right now, then the Collect button in its place. One height, so nothing jumps. */
+.restock-foot{display:grid}
+.restock-pay,.restock-collect{grid-area:1/1;width:100%;min-height:50px;margin:0;border-radius:16px}
+.restock-pay{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--ui-well);box-shadow:inset 0 0 0 1px var(--ui-edge)}
+.restock-pay img{width:24px;height:24px;object-fit:contain;filter:drop-shadow(0 2px 2px #06180c80)}
+.restock-pay b{font-size:17px;line-height:1;font-weight:700;letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:var(--ui-ink)}
+.restock-collect{border:0;background:linear-gradient(180deg,#f6ead0,#e8d4a6);color:#2a2414;font:700 16px/1 'Bricolage Grotesque',system-ui,sans-serif;font-variant-numeric:tabular-nums;box-shadow:inset 0 1px 0 #fff8e4;cursor:pointer;animation:restock-in .3s cubic-bezier(.16,1,.3,1) both}
+.restock-collect:active{transform:scale(.98)}
+.restock-pay[hidden],.restock-collect[hidden]{display:none}
+.restock button:focus-visible{outline:2px solid var(--ui-ink);outline-offset:2px}
+
+@keyframes restock-in{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes restock-land{0%{transform:translateY(-3px) scale(1.06)}45%{transform:translateY(1px) scale(1.08,.93)}100%{transform:none}}
+@keyframes restock-cheer{0%{transform:none}40%{transform:translateY(-5px) scale(1.06)}100%{transform:none}}
+@keyframes restock-full{0%,100%{transform:none}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+@media(max-height:700px){.restock{gap:10px}.restock-rack{padding-top:34px}}
+@media(prefers-reduced-motion:reduce){.restock,.restock-collect,.restock-jar img,.restock-bay.is-full .restock-slots{animation:none!important}.restock-jar{transition:none}}
+
+/* The delivery chip in the top lane: a box and "Delivery", lime like the free spin's (something waiting on a tap). */
+.lane-chip.restock-pill{pointer-events:auto;cursor:pointer;color:var(--ui-leaf-glow)}
+.lane-chip.restock-pill .chip-icon{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.lane-chip.restock-pill:active{transform:scale(.97)}
+@media(hover:hover){.lane-chip.restock-pill:hover{background:linear-gradient(180deg,var(--ui-sheen),transparent 40%),var(--ui-glass-strong)}}

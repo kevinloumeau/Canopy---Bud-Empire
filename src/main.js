@@ -68,6 +68,7 @@ import {DEALS,FLYER_MIN_LIFT,tokenPrice,dealWindow,windowEnds,migrateDeals,rollD
 import {freshStore,migrateStore,earnFactor,awayFactor,boostLeft,useToken,addBoost,countAd,adsLeft,dayNumber,doubleRoute,boostClock,rewardWay,fillJar,BOOST_SECONDS,AD_BOOST_SECONDS} from './store.js';
 import {mountStore} from './store-ui.js';
 import {mountSpin} from './spin-ui.js';
+import {mountRestock} from './restock-ui.js';
 import {CAMPAIGNS,freshMarketing,migrateMarketing,lift as marketingLift,runLeft as marketingRunLeft,restLeft as marketingRestLeft,phase as marketingPhase,price as marketingPrice,launch as launchCampaign,clock as marketingClock,MIN_LIFT as MARKETING_MIN_LIFT} from './marketing.js';
 import {freeReady} from './spin.js';
 import {avatarId,workSpots,createWalker,sendTo,sendToSpot,floorSpot,stepWalker,handsOn,migrateManager,CALLS,CALL_LASTS,CALL_WORK,managerLevel,levelProgress,handsOnAt,callPay,createCalls,tickCalls} from './manager.js';
@@ -3446,17 +3447,20 @@ var CUSTOMER_MODELS=['beanie-character','colorful-jacket','gray-blazer','plaid-s
   // event with a ring that fills as its goal does, then rush and boost, each with a ring that drains. The row wraps
   // instead of overlapping, and toasts hang under it, so nothing up there ever covers anything else.
   var laneStatus=$('laneStatus'),topLane=$('topLane');
-  function laneChip(id,cls){var el=document.createElement(/contract-pill|store-pill|spin-pill|call-pill/.test(cls)?'button':'div');el.id=id;el.className='lane-chip '+cls;el.hidden=true;if(el.tagName==='BUTTON')el.type='button';else el.setAttribute('role','status');laneStatus.appendChild(el);return el}
+  function laneChip(id,cls){var el=document.createElement(/contract-pill|store-pill|spin-pill|call-pill|restock-pill/.test(cls)?'button':'div');el.id=id;el.className='lane-chip '+cls;el.hidden=true;if(el.tagName==='BUTTON')el.type='button';else el.setAttribute('role','status');laneStatus.appendChild(el);return el}
   var RING='<svg class="chip-ring" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><circle class="chip-ring-fill" cx="10" cy="10" r="7.5" pathLength="100"/></svg>';
   var BOLT='<svg class="chip-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>';
-  var contractPill=laneChip('contractPill','contract-pill'),rushPeak={rush:0,boost:0},rushPill=laneChip('rushPill','rush-pill'),boostPill=laneChip('boostPill','rush-pill boost-pill'),storePill=laneChip('storeBoostPill','rush-pill store-pill'),spinPill=laneChip('spinPill','spin-pill'),callPill=laneChip('callPill','call-pill'),laneRight=0;
+  var contractPill=laneChip('contractPill','contract-pill'),rushPeak={rush:0,boost:0},rushPill=laneChip('rushPill','rush-pill'),boostPill=laneChip('boostPill','rush-pill boost-pill'),storePill=laneChip('storeBoostPill','rush-pill store-pill'),spinPill=laneChip('spinPill','spin-pill'),callPill=laneChip('callPill','call-pill'),restockPill=laneChip('restockPill','restock-pill'),laneRight=0;
+  // The back room restock (restock.js) is a preview for now: `?restock` puts its Delivery chip in the lane, and a tap opens the puzzle.
+  var RESTOCK_PREVIEW=/[?&]restock\b/.test(location.search),restockUI=null,restockDone=0,BOX='<svg class="chip-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8 12 3.5 20.5 8v8.5L12 21l-8.5-4.5zM3.5 8l8.5 4.5L20.5 8M12 12.5V21"/></svg>';
+  restockPill.onclick=function(){if(restockUI){restockUI.open();haptic('select')}};restockPill.title='Delivery · restock the back room';
   storePill.onclick=function(){if(storeUI)storeUI.open()};spinPill.onclick=function(){if(spinUI)spinUI.open()};
   contractPill.onclick=function(){showTray('goals');renderUI()};
   rushPill.title='Rush · 2× sales';spinPill.title='Lucky spin';boostPill.title='Event reward · 2× sales';storePill.title='Store boost · 2× earnings';
   var SPIN_ICON='<svg class="chip-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8.5" stroke="currentColor" stroke-width="1.8"/><path d="M12 13V4.5M12 13l7.4 4.2M12 13l-7.4 4.2" stroke="currentColor" stroke-width="1.6"/><path d="M9.5 1.5h5L12 5z" fill="currentColor"/></svg>';
   var MEDAL='<svg class="chip-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h4l1.6 4.2L14.2 2h3.8l-3.3 7.1A6 6 0 1 1 9.3 9L7 2Zm5 9.2-1.2 2.5-2.7.3 2 1.8-.6 2.7 2.5-1.4 2.5 1.4-.6-2.7 2-1.8-2.7-.3z" fill-rule="evenodd"/></svg>';
   function chipText(el,label,time){if(el.dataset.label!==label){el.dataset.label=label;el.innerHTML=(el===contractPill?RING:el===boostPill?MEDAL:el===spinPill?SPIN_ICON:BOLT)+'<span class="chip-name"></span><span class="chip-time"></span>';el.querySelector('.chip-name').textContent=label}var t=el.querySelector('.chip-time');if(t.textContent!==time)t.textContent=time}
-  function stackPills(){topLane.classList.toggle('has-chips',!(contractPill.hidden&&rushPill.hidden&&boostPill.hidden&&storePill.hidden&&spinPill.hidden&&callPill.hidden));laneRight=laneStatus.getBoundingClientRect().right-world.getBoundingClientRect().left}
+  function stackPills(){topLane.classList.toggle('has-chips',!(contractPill.hidden&&rushPill.hidden&&boostPill.hidden&&storePill.hidden&&spinPill.hidden&&callPill.hidden&&restockPill.hidden));laneRight=laneStatus.getBoundingClientRect().right-world.getBoundingClientRect().left}
   // A floor call whose station is off the map strip shows here instead of over the station (updateCallTag).
   callPill.onclick=function(){var c=managerCalls.call;if(!c)return;managerGo(c.station);haptic('select');render.invalidated=true};
   function spenderInShop(){for(var i=0;i<customers.length;i++){var c=customers[i];if(c.bigSpender&&!c.tapped&&c.phase!=='leaving'&&c.phase!=='lounge')return c}return null}
@@ -3484,7 +3488,7 @@ var CUSTOMER_MODELS=['beanie-character','colorful-jacket','gray-blazer','plaid-s
     if(cost(last[0],last[1])<=bestCost*1.2+40)best=last;
     return eventTagShift.last=best}
   function updateSpenderTag(branch){var c=branch?null:spenderInShop();spenderTag.hidden=!c;if(c){dressEventTag(c.shopEvent||'spender');var pos=project(c.x,2.75,c.z),shift=eventTagShift(pos.x,pos.y);spenderTag.style.transform='translate3d('+(pos.x+shift[0])+'px,'+(pos.y+shift[1])+'px,0) translate(-50%,-100%)'}
-    var rush=state.rushTime>0,boost=state.empire.contracts.boost>0,was=[contractPill.hidden,rushPill.hidden,boostPill.hidden,storePill.hidden,spinPill.hidden].join();
+    var rush=state.rushTime>0,boost=state.empire.contracts.boost>0,was=[contractPill.hidden,rushPill.hidden,boostPill.hidden,storePill.hidden,spinPill.hidden,restockPill.hidden].join();
     rushPeak.rush=rush?Math.max(rushPeak.rush,state.rushTime):0;rushPeak.boost=boost?Math.max(rushPeak.boost,state.empire.contracts.boost):0;
     rushPill.hidden=!rush;if(rush){chipText(rushPill,'Rush',state.rushTime>99?clockLabel(state.rushTime):Math.ceil(state.rushTime)+'s');burstRing(rushPill,state.rushTime/rushPeak.rush)}
     boostPill.hidden=!boost;if(boost){chipText(boostPill,'Boost',clock(state.empire.contracts.boost*1000/Math.max(1,state.gameSpeed||1)));burstRing(boostPill,state.empire.contracts.boost/rushPeak.boost)}
@@ -3496,7 +3500,8 @@ var CUSTOMER_MODELS=['beanie-character','colorful-jacket','gray-blazer','plaid-s
       var plus=ads.available&&adsLeft(state.store,dayNumber(Date.now()))>0;storePill.classList.toggle('has-plus',plus);var say='2× earnings, '+boostClock(storeLeft)+' left'+(plus?'. Open the store to add 30 minutes':'. Open the store');if(storePill.getAttribute('aria-label')!==say)storePill.setAttribute('aria-label',say)}
     // A free spin waiting shows as a chip once the shop is open (not during the first minute's guide).
     var spinReady=state.shopOpen&&!branch&&freeReady(state.store.spin,Date.now());spinPill.hidden=!spinReady;if(spinReady)chipText(spinPill,'Free spin','');
-    if([contractPill.hidden,rushPill.hidden,boostPill.hidden,storePill.hidden,spinPill.hidden].join()!==was)stackPills()}
+    var delivery=RESTOCK_PREVIEW&&state.shopOpen&&!branch;restockPill.hidden=!delivery;if(delivery&&restockPill.dataset.label!=='Delivery'){restockPill.dataset.label='Delivery';restockPill.innerHTML=BOX+'<span class="chip-name">Delivery</span>'}
+    if([contractPill.hidden,rushPill.hidden,boostPill.hidden,storePill.hidden,spinPill.hidden,restockPill.hidden].join()!==was)stackPills()}
   // The manager's name tag: you are the manager, so a small glass pill over their head says "You", with the station
   // they are working and its hands-on speed in lime (or where they are walking to). Together with the lime ring on the
   // floor under them (map3d.js updateYouMarker) it picks them out from the crew. A tap explains what the manager does.
@@ -4967,6 +4972,10 @@ var CUSTOMER_MODELS=['beanie-character','colorful-jacket','gray-blazer','plaid-s
     if(cash){add(cash,true);label+=' · +'+fmt(cash)}
     telemetry.send('spin',{prize:p.id});notify('LUCKY SPIN · '+label.toUpperCase(),'upgrade');upgradeFx.pop();return label}
   spinUI=mountSpin({getState:function(){return state},ads:ads,format:fmt,incomeRate:incomeRate,pay:spinPay,changed:function(){save();renderUI();if(storeUI)storeUI.render()},notify:notify,haptic:haptic,sound:function(k){playSound(k,state.sound)}});
+  // The restock preview (`?restock`): pays seconds of income by stars, like a floor call, and each one done deals a bigger rack.
+  if(RESTOCK_PREVIEW){restockUI=mountRestock({income:incomeRate,format:fmt,done:function(){return restockDone},haptic:haptic,sound:function(k){playSound(k,state.sound)},names:STRAINS.map(function(x){return x.name}),
+    pay:function(amount,stars){restockDone++;add(amount,true);telemetry.send('restock',{stars:stars});notify(tieLast('RESTOCKED · +'+fmt(amount)),'upgrade');upgradeFx.pop();save();renderUI()}});
+    window.__canopyRestock=function(options){options=options||{};restockDone=options.done||0;restockUI.open(options);return restockUI.debug(options)}}
   // The tip jar fills with real seconds of play while the shop is open and on screen (store.js fillJar).
   setInterval(function(){if(!document.hidden&&state.shopOpen&&!window.__canopySnap)fillJar(state.store,1)},1000);
   // Shift goals open the Goals tab (the Empire shell places this block there); the target, the Goals tab's own icon, is a shortcut to it.
