@@ -3,16 +3,18 @@
 // delivery chute at its left (showing how many are still to come). The front item wears a marker; tapping a bin sends
 // it there. Any item can also be dragged to a bin.
 import {createShell,PRODUCTS,PRODUCT_NAMES} from './restock-shell.js';
+import {tieLast} from './no-lone-words.js';
 import {beltRun,itemAt,rushStars,rushBars} from './restock-rush.js';
 import {BELT_STAGES,BELT_PLACES,beltStageIndex,beltPlan,beltStart,beltPlace} from './restock-belt.js';
 
-const HINT='Tap a bin for each item. Keep like with like.',HINT_DONE='Delivery shelved. Fewer misses keep more stars.';
+// The quick how-to shown over the stage until Start (Kevin: "add quick instructions too").
+const HOW=['Items roll in on the belt.','Tap a bin to shelve it.','Same product, same bin.'];
 
 export function mountBelt({income,format,pay,done=()=>0,haptic=()=>{},sound=()=>{},art=k=>'icons/restock/'+k+'.webp',coinArt,random=Math.random,clock=()=>performance.now(),onClose=()=>{}}){
   const shell=createShell({id:'beltModal',title:'Stock the shelves',income,format,pay,onClose,coinArt,closeLabel:'Close stock the shelves'}),stage=shell.stage;
   stage.classList.add('shelf','belt');
-  stage.innerHTML='<div class="shelf-unit"></div><div class="rush-belt"><div class="rush-track"><i></i></div><span class="rush-chute"><b></b></span></div><div class="rush-items" aria-hidden="true"></div>';
-  const $=sel=>stage.querySelector(sel),unit=$('.shelf-unit'),track=$('.rush-track'),tread=$('.rush-track i'),chute=$('.rush-chute b'),itemsEl=$('.rush-items');
+  stage.innerHTML='<div class="shelf-unit"></div><div class="rush-belt"><div class="rush-track"><i></i></div><span class="rush-chute"><b></b></span></div><div class="rush-items" aria-hidden="true"></div><ol class="belt-how"></ol>';
+  const $=sel=>stage.querySelector(sel),unit=$('.shelf-unit'),track=$('.rush-track'),tread=$('.rush-track i'),chute=$('.rush-chute b'),itemsEl=$('.rush-items'),how=$('.belt-how');
   let game=null,frame=0;
   const pic=kind=>'<img src="'+art(PRODUCTS[kind])+'" alt="" draggable="false">';
   const bins=()=>[...unit.querySelectorAll('.shelf-tray')];
@@ -27,13 +29,15 @@ export function mountBelt({income,format,pay,done=()=>0,haptic=()=>{},sound=()=>
     bins().forEach((el,b)=>bin(b,false));
     itemsEl.innerHTML='';
     game.items=plan.items.map((it,i)=>{const el=document.createElement('span');el.className='rush-item';el.dataset.item=i;el.hidden=true;el.innerHTML=pic(it.kind);itemsEl.append(el);return {el,state:'wait'};});
-    shell.hint(game.first?HINT:'');shell.foot('start');shell.meter(3,[1,1,1]);
+    {const k=plan.items[0].kind,art2=['<img src="'+art(PRODUCTS[k])+'" alt="">','<span class="belt-how-bin"></span>','<span class="belt-how-bin"><img src="'+art(PRODUCTS[k])+'" alt=""></span>'];
+      how.innerHTML=HOW.map((line,n)=>'<li><b>'+(n+1)+'</b>'+art2[n]+'<span>'+tieLast(line)+'</span></li>').join('');how.hidden=false;}
+    shell.hint('');shell.foot('start');shell.meter(3,[1,1,1]);
     shell.open({leaving:()=>{cancelAnimationFrame(frame);game=null;},go:start});draw();}
   // Draws bin `b`: its product in rows (the newest popping in), then its bare places.
   function bin(b,pop){const el=bins()[b],kind=game.state.kind[b],n=game.state.fill[b];
     el.setAttribute('aria-label',kind<0?'Empty bin':PRODUCT_NAMES[kind]+' bin, '+n);
     el.querySelector('.shelf-slots').innerHTML=Array.from({length:BELT_PLACES},(v,k)=>k>=n?'<i></i>':'<i class="is-in'+(pop&&k===n-1&&!shell.still()?'':' is-set')+'">'+pic(kind)+'</i>').join('');}
-  function start(){if(!game||game.started)return;game.started=true;game.t0=clock();shell.foot('pay');sound('start');haptic('select');if(!shell.still())frame=requestAnimationFrame(tick);}
+  function start(){if(!game||game.started)return;how.hidden=true;game.started=true;game.t0=clock();shell.foot('pay');sound('start');haptic('select');if(!shell.still())frame=requestAnimationFrame(tick);}
   const lead=()=>game.items.findIndex(it=>it.state==='belt');
   // One frame: every item to its place on the belt, the front one marked, the chute's count, the tread's slide.
   function draw(){if(!game)return;const g=span(),t=game.t,run=beltRun(game.plan,t),front=lead();let waiting=0;
@@ -61,7 +65,7 @@ export function mountBelt({income,format,pay,done=()=>0,haptic=()=>{},sound=()=>
     if(ok){sound('tap');haptic('light');}else{sound('miss');haptic('firm');}
     if(game.items.every(o=>o.state==='done'))setTimeout(finish,shell.still()?0:520);}
   function finish(){if(!game||game.finished)return;game.finished=true;cancelAnimationFrame(frame);draw();stage.classList.add('is-done');
-    if(game.first)shell.hint(HINT_DONE);shell.foot('collect');sound('coin');haptic('firm');}
+    shell.foot('collect');sound('coin');haptic('firm');}
 
   // A tap on a bin sends the front item there.
   unit.addEventListener('click',e=>{const el=e.target.closest('.shelf-tray');if(!el||!game||!game.started||game.finished)return;const i=lead();if(i<0)return;settle(i,Number(el.dataset.bin));if(shell.still())draw();});
@@ -83,7 +87,7 @@ export function mountBelt({income,format,pay,done=()=>0,haptic=()=>{},sound=()=>
   // For screenshots and tests: start, jump the clock to `time` seconds shelving everything due before it (sending the
   // first `miss` of them to a wrong bin), or play the whole delivery with `all`.
   function debug({time,miss=0,all=false}={}){if(!game)return null;
-    if(time!==undefined||all){if(!game.started){game.started=true;game.t0=clock();shell.foot('pay');}
+    if(time!==undefined||all){if(!game.started){how.hidden=true;game.started=true;game.t0=clock();shell.foot('pay');}
       const upto=all?Infinity:time;let missed=0;
       game.plan.items.forEach((it,i)=>{if(!game||game.items[i].state==='done')return;const gone=all||itemAt(game.plan,i,upto)>=.62;if(!gone)return;
         game.t=Math.max(game.t,it.at+.1);game.items[i].state='belt';game.items[i].el.hidden=false;

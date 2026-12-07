@@ -9,12 +9,11 @@
 .restock-head h2{margin:0;font-size:20px;line-height:1.1;font-weight:700;letter-spacing:-.02em;color:var(--ui-ink)}
 .restock-close{width:36px;height:36px;min-height:0;padding:0;border:0;border-radius:50%;background:#ecffe60d;color:var(--ui-ink);font:400 22px/1 system-ui,sans-serif;cursor:pointer}
 
-/* The meter: three stars, each leading the bar that keeps it. The right-hand bar drains first. */
-.restock-meter{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.restock-star{display:flex;align-items:center;gap:6px;min-width:0}
-.restock-star svg{flex:none;width:20px;height:20px;fill:var(--ui-gold);filter:drop-shadow(0 1px 2px #06180c80);transition:fill .25s ease,transform .25s cubic-bezier(.3,1.4,.5,1)}
-.restock-star i{flex:1;height:6px;border-radius:3px;background:#00000038;box-shadow:inset 0 0 0 1px #ffffff12;overflow:hidden}
-.restock-star b{display:block;width:100%;height:100%;border-radius:3px;background:linear-gradient(90deg,#e7b94a,#f3d98f);transform-origin:left center}
+/* The meter: three plain gold stars in a row (Kevin disliked the bars after each star, 2026-12-07). A lost star dims. */
+.restock-meter{display:flex;justify-content:center;gap:10px}
+.restock-star{display:flex}
+.restock-star svg{width:26px;height:26px;fill:var(--ui-gold);filter:drop-shadow(0 1px 2px #06180c80);transition:fill .25s ease,transform .25s cubic-bezier(.3,1.4,.5,1)}
+.restock-star i{display:none}
 .restock-star.is-lost svg{fill:#ffffff26;filter:none;transform:scale(.86)}
 
 .restock-hint{margin:-2px 0 -4px;font-size:13px;line-height:1.3;font-weight:500;color:var(--ui-soft);text-align:center;text-wrap:balance}
@@ -187,3 +186,12 @@
 .restock-stage.belt .shelf-slots i{aspect-ratio:1/.58}
 .restock-stage.belt .shelf-slots img{left:8%;width:84%;bottom:14%}
 .restock-stage.belt .shelf-tray::after{height:16%}
+
+/* The quick how-to over the stage until Start is pressed: three numbered lines, each with a small picture. */
+.belt-how{position:absolute;inset:0;z-index:8;display:grid;align-content:center;gap:10px;margin:0;padding:14px 18px;list-style:none;background:#f6ecd2f0;border-radius:inherit}
+.belt-how[hidden]{display:none}
+.belt-how li{display:grid;grid-template-columns:26px 40px 1fr;align-items:center;gap:10px;font-size:15px;line-height:1.25;font-weight:600;color:#2a2414}
+.belt-how b{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#1f5238;color:#f6ecd2;font-size:14px;font-weight:700}
+.belt-how img{width:40px;height:40px;object-fit:contain;filter:drop-shadow(0 2px 1.5px #5a421f59)}
+.belt-how .belt-how-bin{display:grid;place-items:center;width:40px;height:32px;border-radius:7px 7px 4px 4px;background:linear-gradient(180deg,#fffcf3,#f1e6cb);box-shadow:inset 0 0 0 1.5px #b9a57c,0 0 0 2.5px #b8e05a}
+.belt-how .belt-how-bin img{width:24px;height:24px}
