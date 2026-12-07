@@ -53,3 +53,13 @@ test('a bin holds one product, takes what fits, and can be sent back',()=>{
   assert.equal(shelfPour(deal,state,1,0),-1);assert.equal(state.left[1],deal.baskets[1].count);
   assert.equal(shelfBack(deal,state,0),moved);assert.equal(state.left[0],total);assert.equal(state.kind[0],-1);assert.ok(!shelfDone(deal,state));
   const t=shelfTimes(5);assert.deepEqual([0,t.three,t.three+.1,t.two,t.two+.1,999].map(e=>shelfStars(e,5)),[3,3,2,2,1,1]);});
+import {BELT_STAGES,BELT_PLACES,beltPlan,beltStart,beltFits,beltPlace} from '../src/restock-belt.js';
+test('a belt delivery fits the rack: every product has a bin and no bin overflows',()=>{
+  BELT_STAGES.forEach((stage,s)=>{assert.ok(stage.kinds<=stage.bins&&stage.bins%2===0);for(let n=0;n<200;n++){const plan=beltPlan(stage,seeded(s*555+n+1)),state=beltStart(plan),end=rushLength(plan);
+    assert.equal(new Set(plan.items.map(it=>it.kind)).size,stage.kinds);assert.ok(end>14&&end<36,'stage '+s+' lasts '+end.toFixed(1));
+    plan.items.forEach((it,i)=>{if(i)assert.ok(it.at>plan.items[i-1].at);const own=state.kind.indexOf(it.kind),bin=own>=0?own:state.kind.indexOf(-1);assert.ok(beltPlace(plan,state,i,bin));});
+    assert.ok(state.fill.every(f=>f<=BELT_PLACES));}});});
+test('on the belt rack a product keeps to its own bin',()=>{
+  const plan=beltPlan(BELT_STAGES[1],seeded(9)),state=beltStart(plan),a=plan.items[0].kind,other=plan.items.findIndex(it=>it.kind!==a),same=plan.items.findIndex((it,i)=>i>0&&it.kind===a);
+  assert.ok(beltPlace(plan,state,0,2));assert.ok(!beltFits(plan,state,other,2),'taken');assert.ok(!beltFits(plan,state,same,0),'it already has a bin');assert.ok(beltFits(plan,state,same,2));assert.ok(beltFits(plan,state,other,0));
+  assert.ok(!beltPlace(plan,state,other,2));assert.deepEqual(state.fill,[0,0,1,0]);});

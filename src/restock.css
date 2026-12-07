@@ -178,3 +178,12 @@
 @keyframes shelf-pop{0%{opacity:0;transform:translateY(-10px) scale(.6)}100%{opacity:1;transform:none}}
 @keyframes shelf-arrive{0%{opacity:0;transform:translateY(22px)}100%{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.shelf-slots i.is-in img,.shelf-basket.is-new,.shelf-basket.is-hop,.shelf-tray.is-wrong,.restock-stage.shelf.is-done .shelf-slots img{animation:none}.shelf-basket,.shelf-tray{transition:none}}
+
+/* Stock the shelves, belt version (restock-belt-ui.js): the rack from above with two equal bins a shelf, and Stock
+   rush's belt under it. */
+.restock-stage.shelf.belt{padding:12px 12px 14px}
+.restock-stage.belt .shelf-unit{padding-bottom:8px}
+.restock-stage.belt .rush-belt{height:78px;margin-top:4px}
+.restock-stage.belt .shelf-slots i{aspect-ratio:1/.58}
+.restock-stage.belt .shelf-slots img{left:8%;width:84%;bottom:14%}
+.restock-stage.belt .shelf-tray::after{height:16%}
