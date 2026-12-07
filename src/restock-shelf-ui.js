@@ -1,70 +1,84 @@
 // Stock the shelves on the card (rules in restock-shelf.js, the card in restock-shell.js). The stage is a back room
-// shelving unit: wooden shelves between two uprights, each holding open bins with a picture label on the shelf edge under each, and under it the floor with three delivery baskets. Tap a basket to pick it up, tap a tray to fill it.
+// steel rack: wooden shelves between two punched uprights, each holding empty bins, and under it the floor with the
+// delivery's baskets. Drag a basket's product onto a bin (or tap the basket, then the bin) and it pours in. Tap a
+// stocked bin to send it back.
 import {createShell,PRODUCTS,PRODUCT_NAMES} from './restock-shell.js';
-import {SHELF_STAGES,SHELF_FLOOR,SHELF_DEPTH,SHELF_MISS,shelfStageIndex,shelfDeal,shelfStart,shelfPour,shelfDone,shelfTimes,shelfStars} from './restock-shelf.js';
+import {SHELF_STAGES,SHELF_DEPTH,shelfStageIndex,shelfDeal,shelfStart,shelfPour,shelfBack,shelfDone,shelfSize,shelfHolds,shelfTimes,shelfStars} from './restock-shelf.js';
 
-const HINT='Tap a basket, then the bin with its label.',HINT_DONE='Shelves stocked. Faster keeps more stars.';
+const HINT='Drag each basket onto a bin. Fit the whole delivery.',HINT_DONE='Delivery shelved. Faster keeps more stars.';
 
 export function mountShelf({income,format,pay,done=()=>0,haptic=()=>{},sound=()=>{},art=k=>'icons/restock/'+k+'.webp',coinArt,random=Math.random,clock=()=>performance.now(),onClose=()=>{}}){
   const shell=createShell({id:'shelfModal',title:'Stock the shelves',income,format,pay,onClose,coinArt,closeLabel:'Close stock the shelves'}),stage=shell.stage;
   stage.classList.add('shelf');
-  stage.innerHTML='<div class="shelf-unit"></div><div class="shelf-floor"></div>';
-  const unit=stage.querySelector('.shelf-unit'),floor=stage.querySelector('.shelf-floor');
-  let game=null,frame=0;
+  stage.innerHTML='<div class="shelf-unit"></div><div class="shelf-floor"></div><span class="shelf-carry" hidden></span>';
+  const unit=stage.querySelector('.shelf-unit'),floor=stage.querySelector('.shelf-floor'),carry=stage.querySelector('.shelf-carry');
+  let game=null,frame=0,dragged=false;
   const pic=kind=>'<img src="'+art(PRODUCTS[kind])+'" alt="" draggable="false">';
+  const trayEl=i=>unit.querySelector('[data-tray="'+i+'"]');
   function open(options={}){
-    const index=options.stage!==undefined?Math.max(0,Math.min(SHELF_STAGES.length-1,options.stage)):shelfStageIndex(done()),deal=shelfDeal(SHELF_STAGES[index],random,PRODUCTS.length);
-    game={deal,state:shelfStart(deal),picked:-1,start:0,elapsed:0,finished:false,first:done()<1||!!options.hint};
-    stage.classList.remove('is-done');
+    const index=options.stage!==undefined?Math.max(0,Math.min(SHELF_STAGES.length-1,options.stage)):shelfStageIndex(done()),deal=shelfDeal(SHELF_STAGES[index],random);
+    game={deal,state:shelfStart(deal),picked:-1,start:0,elapsed:0,finished:false,first:done()<1||!!options.hint,drag:null};
+    stage.classList.remove('is-done');carry.hidden=true;
     unit.innerHTML=deal.stage.shelves.map((row,s)=>'<div class="shelf-row" style="grid-template-columns:'+row.map(c=>c+'fr').join(' ')+'">'+
-      deal.trays.map((t,i)=>t.shelf!==s?'':'<button type="button" class="shelf-tray" data-tray="'+i+'" style="--cols:'+t.cols+'" aria-label="'+PRODUCT_NAMES[t.kind]+' tray, empty"><span class="shelf-slots">'+Array.from({length:t.cap},()=>'<i>'+pic(t.kind)+'</i>').join('')+'</span><span class="shelf-tag">'+pic(t.kind)+'</span></button>').join('')+'</div>').join('');
-    floor.innerHTML=Array.from({length:SHELF_FLOOR},(v,k)=>'<button type="button" class="shelf-basket" data-slot="'+k+'"></button>').join('');
-    for(let k=0;k<SHELF_FLOOR;k++)basket(k,false);
+      deal.trays.map((t,i)=>t.shelf!==s?'':'<button type="button" class="shelf-tray" data-tray="'+i+'" style="--cols:'+t.cols+'"><span class="shelf-slots"></span></button>').join('')+'</div>').join('');
+    floor.style.setProperty('--baskets',deal.baskets.length);
+    floor.innerHTML=deal.baskets.map((b,k)=>'<button type="button" class="shelf-basket" data-basket="'+k+'"><span class="shelf-pile">'+pic(b.kind)+pic(b.kind)+pic(b.kind)+'</span><b></b></button>').join('');
+    deal.trays.forEach((t,i)=>tray(i,0));deal.baskets.forEach((b,k)=>basket(k));
     shell.hint(game.first?HINT:'');shell.foot('pay');
     shell.open({leaving:()=>{cancelAnimationFrame(frame);game=null;}});paint();}
-  // Draws the basket standing in floor place `slot` (or the gap left once the line has run out).
-  function basket(slot,arrive){const el=floor.children[slot],b=game.state.floor[slot];el.classList.remove('is-picked','is-new');el.classList.toggle('is-gone',b<0);el.disabled=b<0;
-    if(b<0){el.innerHTML='';el.removeAttribute('aria-label');return;}
-    const kind=game.deal.baskets[b].kind,left=game.state.left[b];
-    el.innerHTML='<span class="shelf-pile">'+pic(kind)+pic(kind)+pic(kind)+'</span><b>'+left+'</b>';el.setAttribute('aria-label',PRODUCT_NAMES[kind]+' basket, '+left+' left');
-    if(arrive&&!shell.still()){void el.offsetWidth;el.classList.add('is-new');}}
-  function pick(slot){game.picked=slot;[...floor.children].forEach((el,k)=>el.classList.toggle('is-picked',k===slot));
-    // The trays the picked basket fills step forward, so the eye goes straight to them.
-    const b=slot<0?-1:game.state.floor[slot],kind=b<0?-1:game.deal.baskets[b].kind;
-    unit.querySelectorAll('.shelf-tray').forEach(el=>{const i=Number(el.dataset.tray),t=game.deal.trays[i];el.classList.toggle('is-open',t.kind===kind&&game.state.fill[i]<t.cap);});}
-  function paint(){if(!game)return;const n=game.deal.trays.length,t=shelfTimes(n),e=game.elapsed+game.state.misses*SHELF_MISS,stars=shelfStars(e,n);
+  // Draws bin `i`: its product standing in rows, the ones from place `from` on popping in; or its bare places.
+  function tray(i,from){const el=trayEl(i),t=game.deal.trays[i],kind=game.state.kind[i],n=game.state.fill[i],slots=el.querySelector('.shelf-slots');
+    el.classList.toggle('is-stocked',kind>=0);el.setAttribute('aria-label',kind<0?'Empty bin':PRODUCT_NAMES[kind]+' bin, '+n);
+    if(kind<0){slots.innerHTML='<i></i>'.repeat(t.cols*SHELF_DEPTH);return;}
+    const wide=shelfSize(kind)===2;
+    slots.innerHTML=Array.from({length:shelfHolds(t,kind)},(v,k)=>k>=n?'<i'+(wide?' class="is-wide"':'')+'></i>':'<i class="is-in'+(wide?' is-wide':'')+(k>=from&&!shell.still()?'" style="animation-delay:'+((k-from)*40)+'ms"':' is-set"')+'>'+pic(kind)+'</i>').join('');}
+  function basket(k){const el=floor.children[k],left=game.state.left[k];el.classList.toggle('is-empty',left===0);el.disabled=left===0;el.querySelector('b').textContent=left;
+    el.setAttribute('aria-label',PRODUCT_NAMES[game.deal.baskets[k].kind]+' basket, '+left+' left');if(left===0&&game.picked===k)pick(-1);}
+  function pick(k){game.picked=k;[...floor.children].forEach((el,n)=>el.classList.toggle('is-picked',n===k));}
+  function paint(){if(!game)return;const n=game.deal.trays.length,t=shelfTimes(n),e=game.elapsed,stars=shelfStars(e,n);
     shell.meter(stars,[2,1,0].map(k=>Math.max(0,Math.min(1,1-(e-k*t.three)/t.three))));}
   function tick(){if(!game||game.finished||!game.start)return;game.elapsed=(clock()-game.start)/1000;paint();frame=requestAnimationFrame(tick);}
   function startClock(){if(game.start||game.finished)return;game.start=clock();if(!shell.still())frame=requestAnimationFrame(tick);}
   function nudge(el,name){el.classList.remove(name);void el.offsetWidth;el.classList.add(name);setTimeout(()=>el.classList.remove(name),420);}
-  function fill(i,from){const el=unit.querySelector('[data-tray="'+i+'"]'),t=game.deal.trays[i],n=game.state.fill[i];
-    [...el.querySelectorAll('.shelf-slots i')].forEach((slot,k)=>{if(k<n&&!slot.classList.contains('is-in')){slot.style.animationDelay=shell.still()?'0s':((k-from)*45)+'ms';slot.classList.add('is-in');}});
-    el.classList.toggle('is-full',n===t.cap);el.setAttribute('aria-label',PRODUCT_NAMES[t.kind]+' tray, '+(n===t.cap?'full':'empty'));}
   function finish(){if(!game||game.finished)return;game.finished=true;pick(-1);if(game.start)game.elapsed=(clock()-game.start)/1000;cancelAnimationFrame(frame);paint();stage.classList.add('is-done');
     if(game.first)shell.hint(HINT_DONE);shell.foot('collect');sound('coin');haptic('firm');}
-
-  floor.addEventListener('click',e=>{const el=e.target.closest('.shelf-basket');if(!el||!game||game.finished||el.disabled)return;const slot=Number(el.dataset.slot);
-    startClock();pick(game.picked===slot?-1:slot);sound('tap');haptic('select');});
-  unit.addEventListener('click',e=>{const el=e.target.closest('.shelf-tray');if(!el||!game||game.finished)return;
-    // No basket in hand: the baskets hop, to show where to start.
-    if(game.picked<0){[...floor.children].forEach(b=>{if(!b.disabled)nudge(b,'is-hop');});return;}
-    const i=Number(el.dataset.tray),slot=game.picked,before=game.state.fill[i],moved=shelfPour(game.deal,game.state,slot,i);
-    if(moved<0){nudge(el,'is-wrong');sound('miss');haptic('firm');paint();return;}
+  // Basket `k` into bin `i`: pours what fits, or shakes the bin when it holds something else.
+  function pour(k,i){const before=game.state.fill[i],moved=shelfPour(game.deal,game.state,k,i);
+    if(moved<0){nudge(trayEl(i),'is-wrong');sound('miss');haptic('firm');return;}
     if(!moved)return;
-    fill(i,before);sound('tap');haptic('light');
-    const emptied=game.state.floor[slot]<0||game.deal.baskets[game.state.floor[slot]].count===game.state.left[game.state.floor[slot]];
-    if(emptied){basket(slot,true);pick(-1);}else{floor.children[slot].querySelector('b').textContent=game.state.left[game.state.floor[slot]];nudge(floor.children[slot],'is-hop');pick(slot);}
-    if(shelfDone(game.deal,game.state))setTimeout(finish,shell.still()?0:Math.min(600,moved*45+260));});
+    startClock();tray(i,before);basket(k);nudge(floor.children[k],'is-hop');sound('tap');haptic('light');
+    if(shelfDone(game.deal,game.state))setTimeout(finish,shell.still()?0:Math.min(600,moved*40+260));}
+  function back(i){const kind=game.state.kind[i];if(kind<0)return;const k=game.deal.baskets.findIndex(b=>b.kind===kind);
+    shelfBack(game.deal,game.state,i);tray(i,0);basket(k);nudge(floor.children[k],'is-hop');sound('tap');haptic('select');}
 
-  // For screenshots and tests: pick the basket in floor place `pick`, fill the first `filled` trays in arrival order
-  // (or `all`), and set the clock to `elapsed` seconds.
+  floor.addEventListener('click',e=>{const el=e.target.closest('.shelf-basket');if(dragged){dragged=false;return;}if(!el||!game||game.finished||el.disabled)return;const k=Number(el.dataset.basket);
+    pick(game.picked===k?-1:k);sound('tap');haptic('select');});
+  unit.addEventListener('click',e=>{const el=e.target.closest('.shelf-tray');if(!el||!game||game.finished)return;const i=Number(el.dataset.tray),held=game.state.kind[i],k=game.picked;
+    // A basket in hand goes in (an empty bin, or more of the same); otherwise a stocked bin goes back to its basket.
+    if(k>=0&&(held<0||held===game.deal.baskets[k].kind)){pour(k,i);return;}
+    if(held>=0){back(i);return;}
+    [...floor.children].forEach(b=>{if(!b.disabled)nudge(b,'is-hop');});});
+  // Dragging from a basket: one of its product follows the finger, the bin under it lights, letting go pours.
+  const binAt=(x,y)=>{const el=document.elementFromPoint(x,y),t=el&&el.closest?el.closest('.shelf-tray'):null;return t&&unit.contains(t)?Number(t.dataset.tray):-1;};
+  floor.addEventListener('pointerdown',e=>{const el=e.target.closest('.shelf-basket');if(!el||!game||game.finished||el.disabled||game.drag)return;
+    dragged=false;game.drag={id:e.pointerId,k:Number(el.dataset.basket),x:e.clientX,y:e.clientY,moving:false};try{floor.setPointerCapture(e.pointerId);}catch(err){}});
+  floor.addEventListener('pointermove',e=>{const d=game&&game.drag;if(!d||d.id!==e.pointerId)return;
+    if(!d.moving){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<8)return;d.moving=true;dragged=true;pick(d.k);carry.innerHTML=pic(game.deal.baskets[d.k].kind);carry.hidden=false;}
+    const s=stage.getBoundingClientRect();carry.style.transform='translate('+(e.clientX-s.left-28)+'px,'+(e.clientY-s.top-50)+'px)';
+    const over=binAt(e.clientX,e.clientY-22);unit.querySelectorAll('.shelf-tray').forEach(t=>t.classList.toggle('is-over',Number(t.dataset.tray)===over));});
+  function release(e){const d=game&&game.drag;if(!d||d.id!==e.pointerId)return;game.drag=null;carry.hidden=true;unit.querySelectorAll('.shelf-tray').forEach(t=>t.classList.remove('is-over'));
+    if(!d.moving)return;const over=e.type==='pointerup'?binAt(e.clientX,e.clientY-22):-1;
+    if(over>=0){pour(d.k,over);if(game&&game.picked===d.k)pick(-1);}}
+  floor.addEventListener('pointerup',release);floor.addEventListener('pointercancel',release);
+
+  // For screenshots and tests: stock the first `filled` bins the way the deal was made (or `all`), set the clock to
+  // `elapsed` seconds, and pick up basket `pick`.
   function debug({filled=0,all=false,elapsed,pick:hold}={}){if(!game)return null;
     const count=all?game.deal.trays.length:filled;
-    for(let n=0;n<count&&game&&!shelfDone(game.deal,game.state);n++){const slot=game.state.floor.findIndex(b=>b>=0),kind=game.deal.baskets[game.state.floor[slot]].kind,i=game.deal.trays.findIndex((t,k)=>t.kind===kind&&game.state.fill[k]<t.cap),before=game.state.fill[i];
-      shelfPour(game.deal,game.state,slot,i);fill(i,before);for(let k=0;k<SHELF_FLOOR;k++)basket(k,false);}
+    for(let i=0,n=0;i<game.deal.trays.length&&n<count;i++){if(game.state.kind[i]>=0)continue;const k=game.deal.baskets.findIndex(b=>b.kind===game.deal.trays[i].home);shelfPour(game.deal,game.state,k,i);tray(i,0);basket(k);n++;}
     if(elapsed!==undefined){game.elapsed=elapsed;game.start=clock()-elapsed*1000;}
     if(hold!==undefined&&!game.finished)pick(hold);
     paint();if(shelfDone(game.deal,game.state)&&!game.finished){const e=game.elapsed;finish();if(elapsed!==undefined){game.elapsed=e;paint();}}
-    return {full:game.state.fill.filter((n,i)=>n===game.deal.trays[i].cap).length,trays:game.deal.trays.length,misses:game.state.misses,finished:game.finished};}
+    return {stocked:game.state.kind.filter(k=>k>=0).length,trays:game.deal.trays.length,left:game.state.left.reduce((a,b)=>a+b,0),finished:game.finished};}
   return {open,close:shell.close,debug,get isOpen(){return shell.isOpen;}};
 }

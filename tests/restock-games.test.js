@@ -39,17 +39,17 @@ test('a tray only goes where it fits, and can be lifted again',()=>{
 test('pack stars fall with the clock but never under one',()=>{
   assert.deepEqual(packTimes(6),{three:27,two:54,total:81});assert.deepEqual([0,27,27.1,54,54.1,900].map(e=>packStars(e,6)),[3,3,2,2,1,1]);
   assert.deepEqual([0,1,2,3,7,99].map(packStageIndex),[0,1,1,2,3,3]);});
-import {SHELF_STAGES,shelfDeal,shelfStart,shelfPour,shelfDone,shelfStars,shelfTimes} from '../src/restock-shelf.js';
-test('a shelf delivery fills the unit exactly, whatever order the baskets are emptied in',()=>{
-  SHELF_STAGES.forEach((stage,s)=>{for(let n=0;n<200;n++){const random=seeded(s*777+n+1),deal=shelfDeal(stage,random),state=shelfStart(deal);
+import {SHELF_STAGES,shelfDeal,shelfStart,shelfPour,shelfBack,shelfDone,shelfSize,shelfHolds,shelfStars,shelfTimes} from '../src/restock-shelf.js';
+test('a shelf delivery fits the rack exactly the way it was dealt',()=>{
+  SHELF_STAGES.forEach((stage,s)=>{for(let n=0;n<200;n++){const deal=shelfDeal(stage,seeded(s*777+n+1)),state=shelfStart(deal);
     assert.equal(deal.baskets.length,stage.kinds);assert.equal(new Set(deal.baskets.map(b=>b.kind)).size,stage.kinds);
-    assert.equal(deal.baskets.reduce((a,b)=>a+b.count,0),deal.trays.reduce((a,t)=>a+t.cap,0));
-    deal.baskets.forEach(b=>assert.ok(b.count>0&&deal.trays.some(t=>t.kind===b.kind)));
-    for(let guard=0;guard<200&&!shelfDone(deal,state);guard++){const open=state.floor.map((b,k)=>b>=0?k:-1).filter(k=>k>=0);assert.ok(open.length,'a basket is always on the floor');
-      const slot=open[Math.floor(random()*open.length)],kind=deal.baskets[state.floor[slot]].kind,tray=deal.trays.findIndex((t,i)=>t.kind===kind&&state.fill[i]<t.cap);
-      assert.ok(shelfPour(deal,state,slot,tray)>0);}
-    assert.ok(shelfDone(deal,state));assert.ok(state.floor.every(b=>b<0));assert.equal(state.misses,0);}});});
-test('a wrong tray is a miss and moves nothing; shelf stars come from the clock',()=>{
-  const deal=shelfDeal(SHELF_STAGES[1],seeded(3)),state=shelfStart(deal),kind=deal.baskets[0].kind,wrong=deal.trays.findIndex(t=>t.kind!==kind);
-  assert.equal(shelfPour(deal,state,0,wrong),-1);assert.equal(state.misses,1);assert.ok(state.fill.every(n=>n===0));
+    assert.equal(deal.baskets.filter(b=>shelfSize(b.kind)===2).length,stage.bulky);
+    deal.trays.forEach((t,i)=>{assert.ok(t.home>=0);if(shelfSize(t.home)===2)assert.equal(t.cols%2,0,'bulky rows sit flush');
+      assert.equal(shelfPour(deal,state,deal.baskets.findIndex(b=>b.kind===t.home),i),shelfHolds(t,t.home));});
+    assert.ok(shelfDone(deal,state));}});});
+test('a bin holds one product, takes what fits, and can be sent back',()=>{
+  const deal=shelfDeal(SHELF_STAGES[2],seeded(3)),state=shelfStart(deal),total=deal.baskets[0].count;
+  const moved=shelfPour(deal,state,0,0);assert.ok(moved>0&&moved<=shelfHolds(deal.trays[0],deal.baskets[0].kind));assert.equal(state.left[0],total-moved);
+  assert.equal(shelfPour(deal,state,1,0),-1);assert.equal(state.left[1],deal.baskets[1].count);
+  assert.equal(shelfBack(deal,state,0),moved);assert.equal(state.left[0],total);assert.equal(state.kind[0],-1);assert.ok(!shelfDone(deal,state));
   const t=shelfTimes(5);assert.deepEqual([0,t.three,t.three+.1,t.two,t.two+.1,999].map(e=>shelfStars(e,5)),[3,3,2,2,1,1]);});
