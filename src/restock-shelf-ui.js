@@ -1,10 +1,9 @@
 // Stock the shelves on the card (rules in restock-shelf.js, the card in restock-shell.js). The stage is a back room
-// shelving unit: wooden shelves between two uprights, each holding open trays whose places show faintly what goes
-// there, and under it the floor with three delivery baskets. Tap a basket to pick it up, tap a tray to fill it.
+// shelving unit: wooden shelves between two uprights, each holding open bins with a picture label on the shelf edge under each, and under it the floor with three delivery baskets. Tap a basket to pick it up, tap a tray to fill it.
 import {createShell,PRODUCTS,PRODUCT_NAMES} from './restock-shell.js';
 import {SHELF_STAGES,SHELF_FLOOR,SHELF_DEPTH,SHELF_MISS,shelfStageIndex,shelfDeal,shelfStart,shelfPour,shelfDone,shelfTimes,shelfStars} from './restock-shelf.js';
 
-const HINT='Tap a basket, then the tray it belongs in.',HINT_DONE='Shelves stocked. Faster keeps more stars.';
+const HINT='Tap a basket, then the bin with its label.',HINT_DONE='Shelves stocked. Faster keeps more stars.';
 
 export function mountShelf({income,format,pay,done=()=>0,haptic=()=>{},sound=()=>{},art=k=>'icons/restock/'+k+'.webp',coinArt,random=Math.random,clock=()=>performance.now(),onClose=()=>{}}){
   const shell=createShell({id:'shelfModal',title:'Stock the shelves',income,format,pay,onClose,coinArt,closeLabel:'Close stock the shelves'}),stage=shell.stage;
@@ -18,7 +17,7 @@ export function mountShelf({income,format,pay,done=()=>0,haptic=()=>{},sound=()=
     game={deal,state:shelfStart(deal),picked:-1,start:0,elapsed:0,finished:false,first:done()<1||!!options.hint};
     stage.classList.remove('is-done');
     unit.innerHTML=deal.stage.shelves.map((row,s)=>'<div class="shelf-row" style="grid-template-columns:'+row.map(c=>c+'fr').join(' ')+'">'+
-      deal.trays.map((t,i)=>t.shelf!==s?'':'<button type="button" class="shelf-tray" data-tray="'+i+'" style="--cols:'+t.cols+'" aria-label="'+PRODUCT_NAMES[t.kind]+' tray, empty"><span class="shelf-slots">'+Array.from({length:t.cap},()=>'<i>'+pic(t.kind)+'</i>').join('')+'</span></button>').join('')+'</div>').join('');
+      deal.trays.map((t,i)=>t.shelf!==s?'':'<button type="button" class="shelf-tray" data-tray="'+i+'" style="--cols:'+t.cols+'" aria-label="'+PRODUCT_NAMES[t.kind]+' tray, empty"><span class="shelf-slots">'+Array.from({length:t.cap},()=>'<i>'+pic(t.kind)+'</i>').join('')+'</span><span class="shelf-tag">'+pic(t.kind)+'</span></button>').join('')+'</div>').join('');
     floor.innerHTML=Array.from({length:SHELF_FLOOR},(v,k)=>'<button type="button" class="shelf-basket" data-slot="'+k+'"></button>').join('');
     for(let k=0;k<SHELF_FLOOR;k++)basket(k,false);
     shell.hint(game.first?HINT:'');shell.foot('pay');

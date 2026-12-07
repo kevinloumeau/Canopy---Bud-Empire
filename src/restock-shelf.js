@@ -1,5 +1,5 @@
 // Stock the shelves (Kevin, 2026-12-06: "a storage back room shelving unit with a line of products, accessories"):
-// a back room shelving unit of empty trays, each showing faintly what it holds, and a line of delivery baskets on the
+// a back room shelving unit of empty trays, each labelled on the shelf edge with what it holds (no ghost items: Kevin), and a line of delivery baskets on the
 // floor, three at a time. Tap a basket, then a tray that takes it: the tray fills. An emptied basket is replaced by
 // the next one in the line. Done when every tray is full. Faster keeps more stars; a wrong tray costs a little time.
 //
