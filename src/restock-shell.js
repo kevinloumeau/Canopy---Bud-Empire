@@ -11,7 +11,7 @@ const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2l3 6.2 6
 export const PRODUCTS=['jar','prerolls','edibles','tee','box','tote','cap','carton','bag'];
 export const PRODUCT_NAMES=['Flower','Pre-rolls','Edibles','Merch','Boxes','Totes','Caps','Cartons','Bags'];
 
-export function createShell({id,title,income,format,pay,onClose=()=>{},coinArt='icons/3d/goal-coin.png',closeLabel='Close'}){
+export function createShell({id,title,income,format,pay,onClose=()=>{},coinArt='icons/3d/goal-coin.png',closeLabel='Close',collectLabel=''}){
   const wrap=document.createElement('div');wrap.className='restock-wrap';wrap.id=id;wrap.hidden=true;
   wrap.innerHTML='<div class="restock" role="dialog" aria-modal="true" aria-labelledby="'+id+'Title">'+
     '<div class="restock-head"><h2 id="'+id+'Title">'+title+'</h2><button type="button" class="restock-close" aria-label="'+closeLabel+'">×</button></div>'+
@@ -37,9 +37,9 @@ export function createShell({id,title,income,format,pay,onClose=()=>{},coinArt='
     meter(held,shares){stars=held;meterEl.querySelectorAll('.restock-star').forEach((el,k)=>{el.classList.toggle('is-lost',k+1>held);el.querySelector('b').style.transform='scaleX('+Math.max(0,Math.min(1,shares[k])).toFixed(3)+')';});
       meterEl.setAttribute('aria-label',held+' of 3 stars');
       const amount=format(restockPay(income(),held)),b=payEl.querySelector('b');if(b.textContent!==amount)b.textContent=amount;
-      if(!done.hidden){const label='Collect '+amount;if(done.textContent!==label)done.textContent=label;}},
+      if(!done.hidden){const label=collectLabel||'Collect '+amount;if(done.textContent!==label)done.textContent=label;}},
     hint(text){hint.hidden=!text;if(text)hint.textContent=tieLast(text);},
     // The footer's three faces: 'start' (the cream Start button), 'pay' (what it pays right now), 'collect'.
     foot(mode){start.hidden=mode!=='start';payEl.hidden=mode!=='pay';done.hidden=mode!=='collect';
-      if(mode==='collect'){done.textContent='Collect '+format(restockPay(income(),stars));done.focus({preventScroll:true});}}};
+      if(mode==='collect'){done.textContent=collectLabel||'Collect '+format(restockPay(income(),stars));done.focus({preventScroll:true});}}};
 }

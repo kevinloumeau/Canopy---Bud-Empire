@@ -16,7 +16,7 @@ const NAMES=['Green flower','Purple flower','Orange flower','Gummies','Pre-rolls
 const RACK={4:{art:'shelf4',ratio:524/379,cols:[[4.2,48.1],[52.5,95.4]],rows:[[10,46.4],[52.8,91.8]]},
   6:{art:'shelf6',ratio:543/459,cols:[[4.1,48.3],[51.9,95.8]],rows:[[7.8,31.8],[37.5,60.8],[66.4,91.9]]}};
 // On the conveyor picture: where a product leaves the tunnel, where the belt ends, and the height it rides at.
-const BELT={from:.31,to:.955,ride:.56};
+const BELT={from:.25,to:.952,ride:.56};
 // The spark and confetti colours (the shop's cream, gold and lime), and what a run of right answers is called.
 const SPARK=['#f3d98f','#b8e05a','#fffaf0','#e7b94a','#8fd16a','#f6ecd2'],CALLS={3:'Nice!',5:'On a roll!',8:'Unstoppable!',12:'Perfect run!'};
 // The quick how-to shown over the stage until Start.
@@ -24,14 +24,14 @@ const HOW=[['Watch','Items roll in.'],['Tap','Pick a shelf for it.'],['Match','S
 
 export function mountBelt({income,format,pay,done=()=>0,haptic=()=>{},sound=()=>{},art=k=>'icons/restock/'+k+'.webp',random=Math.random,clock=()=>performance.now(),onClose=()=>{}}){
   const kit=k=>art('kit/'+k),coinArt=kit('coins');
-  const shell=createShell({id:'beltModal',title:'Stock the shelves',income,format,pay,onClose,coinArt,closeLabel:'Close stock the shelves'}),stage=shell.stage;
+  const shell=createShell({id:'beltModal',title:'Stock the shelves',income,format,pay,onClose,coinArt,closeLabel:'Close stock the shelves',collectLabel:'Collect Reward'}),stage=shell.stage;
   stage.classList.add('kit');
-  ['star','star-empty','counter','wall','floor','shelf4','shelf6'].forEach(k=>shell.wrap.style.setProperty('--kit-'+k,'url("'+kit(k)+'")'));
-  stage.innerHTML='<img class="kit-lamp" src="'+kit('lamp')+'" alt="" draggable="false"><div class="kit-unit"></div>'+
-    '<div class="kit-floor"><div class="kit-count"><small>Remaining</small><span class="kit-counter"><b></b><b></b><b></b></span></div>'+
-    '<div class="kit-belt"><img class="kit-conv" src="'+kit('conveyor')+'" alt="" draggable="false"><img class="kit-conv-front" src="'+kit('conveyor-front')+'" alt="" draggable="false"></div><p class="belt-sum" hidden></p></div>'+
+  ['star','star-empty','conveyor','wall','floor','shelf4','shelf6'].forEach(k=>shell.wrap.style.setProperty('--kit-'+k,'url("'+kit(k)+'")'));
+  stage.innerHTML='<span class="kit-lamp"><img src="'+kit('lamp')+'" alt="" draggable="false"></span><div class="kit-room"><div class="kit-unit"></div></div>'+
+    '<div class="kit-floor"><div class="kit-belt"><img class="kit-conv" src="'+kit('conveyor')+'" alt="" draggable="false"><img class="kit-conv-front" src="'+kit('conveyor-front')+'" alt="" draggable="false">'+
+    '<span class="kit-counter" role="img"><b></b><b></b><b></b></span></div><p class="belt-sum" hidden></p></div>'+
     '<div class="rush-items" aria-hidden="true"></div><div class="belt-fx" aria-hidden="true"></div><ol class="belt-how"></ol>';
-  const $=sel=>stage.querySelector(sel),unit=$('.kit-unit'),conv=$('.kit-conv'),reels=[...stage.querySelectorAll('.kit-counter b')],itemsEl=$('.rush-items'),how=$('.belt-how'),fx=$('.belt-fx'),sum=$('.belt-sum'),titleEl=shell.wrap.querySelector('h2');
+  const $=sel=>stage.querySelector(sel),unit=$('.kit-unit'),conv=$('.kit-conv'),counter=$('.kit-counter'),reels=[...counter.children],itemsEl=$('.rush-items'),how=$('.belt-how'),fx=$('.belt-fx'),sum=$('.belt-sum'),titleEl=shell.wrap.querySelector('h2');
   let game=null,frame=0;
   const pic=kind=>'<img src="'+kit('p'+kind)+'" alt="" draggable="false">';
   const bins=()=>[...unit.children];
@@ -68,7 +68,7 @@ export function mountBelt({income,format,pay,done=()=>0,haptic=()=>{},sound=()=>
       const size=it.el.offsetWidth;it.el.style.transform='translate('+(g.x0+(g.x1-g.x0)*p-size/2).toFixed(1)+'px,'+(g.y-size).toFixed(1)+'px)';
       it.el.classList.toggle('is-lead',i===front);});
     unit.classList.toggle('is-ready',front>=0&&game.started&&!game.finished);
-    const count=String(game.plan.items.length-game.sorted-game.misses).padStart(3,'0');reels.forEach((el,k)=>{if(el.textContent!==count[k])el.textContent=count[k];});
+    const count=String(game.plan.items.length-game.sorted-game.misses).padStart(3,'0');reels.forEach((el,k)=>{if(el.textContent!==count[k])el.textContent=count[k];});counter.setAttribute('aria-label',Number(count)+' left');
     shell.meter(beltStars(game.misses),[1,1,1]);}
   function tick(){if(!game||game.finished||!game.started)return;game.t=(clock()-game.t0)/1000;draw();
     if(game&&!game.finished)frame=requestAnimationFrame(tick);}
@@ -77,7 +77,7 @@ export function mountBelt({income,format,pay,done=()=>0,haptic=()=>{},sound=()=>
     const ok=b>=0&&beltPlace(game.plan,game.state,i,b);if(ok)game.sorted++;else{game.misses++;game.streak=0;}
     const s=stage.getBoundingClientRect(),size=el.offsetWidth;
     if(b>=0){const target=bins()[b],q=target.getBoundingClientRect();el.classList.add(ok?'is-in':'is-out');
-      el.style.transform='translate('+(q.left-s.left+q.width/2-size/2).toFixed(1)+'px,'+(q.bottom-s.top-size).toFixed(1)+'px) scale('+(ok?.7:.8)+')';
+      el.style.transform='translate('+(q.left-s.left+q.width/2-size/2).toFixed(1)+'px,'+(q.bottom-s.top-size).toFixed(1)+'px) scale('+(ok?.85:.8)+')';
       if(ok){game.streak++;const streak=game.streak;setTimeout(()=>{if(game){bin(b,true);cheer(target,streak);}},shell.still()?0:200);}
       else{target.classList.remove('is-wrong');void target.offsetWidth;target.classList.add('is-wrong');setTimeout(()=>target.classList.remove('is-wrong'),520);}}
     else el.classList.add('is-off');
@@ -88,7 +88,7 @@ export function mountBelt({income,format,pay,done=()=>0,haptic=()=>{},sound=()=>
   function cheer(target,streak){if(shell.still())return;const s=stage.getBoundingClientRect(),q=target.getBoundingClientRect(),x=q.left-s.left+q.width/2,y=q.top-s.top+q.height/2;
     target.classList.remove('is-hit');void target.offsetWidth;target.classList.add('is-hit');
     const bits=[];for(let n=0;n<8;n++){const a=n/8*Math.PI*2+.3,el=document.createElement('i');el.className='belt-spark';el.style.cssText='left:'+x+'px;top:'+y+'px;--c:'+SPARK[n%SPARK.length]+';--x:'+(Math.cos(a)*38).toFixed(0)+'px;--y:'+(Math.sin(a)*30).toFixed(0)+'px';fx.append(el);bits.push(el);}
-    if(CALLS[streak]){const el=document.createElement('span');el.className='belt-call';el.textContent=CALLS[streak];el.style.left=Math.max(64,Math.min(s.width-64,x))+'px';el.style.top=y+'px';fx.append(el);bits.push(el);}
+    if(CALLS[streak]){const el=document.createElement('span');el.className='belt-call';el.textContent=CALLS[streak];el.style.left=Math.max(64,Math.min(s.width-64,x))+'px';el.style.top=(unit.getBoundingClientRect().top-s.top)+'px';fx.append(el);bits.push(el);}
     setTimeout(()=>bits.forEach(el=>el.remove()),950);}
   function confetti(){if(shell.still())return;const w=stage.clientWidth,h=stage.clientHeight;for(let n=0;n<28;n++){const el=document.createElement('i');el.className='belt-bit';
     el.style.cssText='left:'+(Math.random()*w).toFixed(0)+'px;--c:'+SPARK[n%SPARK.length]+';--x:'+((Math.random()-.5)*80).toFixed(0)+'px;--y:'+(h*(.6+Math.random()*.4)).toFixed(0)+'px;--r:'+((Math.random()-.5)*900).toFixed(0)+'deg;--d:'+(1.1+Math.random()*.7).toFixed(2)+'s;--w:'+(Math.random()*.3).toFixed(2)+'s';fx.append(el);}
