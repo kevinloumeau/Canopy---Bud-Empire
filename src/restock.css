@@ -187,11 +187,50 @@
 .restock-stage.belt .shelf-slots img{left:8%;width:84%;bottom:14%}
 .restock-stage.belt .shelf-tray::after{height:16%}
 
-/* The quick how-to over the stage until Start is pressed: three numbered lines, each with a small picture. */
-.belt-how{position:absolute;inset:0;z-index:8;display:grid;align-content:center;gap:10px;margin:0;padding:14px 18px;list-style:none;background:#f6ecd2f0;border-radius:inherit}
+/* The belt version's look (Kevin: "improve graphics, more fun", 2026-12-07): a mint back room wall over a wooden
+   floor, every bin a crate in its own bright colour, sparkles and a streak call-out when an item is shelved, and
+   confetti with bouncing stars at the end. */
+.restock-stage.shelf.belt{background:repeating-linear-gradient(90deg,#0000 0 46px,#ffffff2e 46px 48px),linear-gradient(180deg,#bfe3d0,#a9d6bf calc(100% - 58px),#8a6a3d calc(100% - 58px),#8a6a3d calc(100% - 55px),#d2a86c calc(100% - 55px),#bd9056);box-shadow:inset 0 0 0 1px #ffffff80,0 4px 12px #06180c40}
+.restock-stage.belt .shelf-unit{background:linear-gradient(180deg,#8fb6a2,#7ea592)}
+.restock-stage.belt .shelf-tray{padding:9px 4px 15px;border-radius:11px;background:linear-gradient(180deg,#f3ecdc,#fffdf6);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c) 72%,#1c3025),inset 0 7px 7px -3px #1c302540}
+.restock-stage.belt .shelf-tray::after{height:17px;border-radius:4px 4px 10px 10px;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 78%,#fff),var(--c));box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c) 72%,#1c3025),inset 0 4px 0 #ffffff73}
+.restock-stage.belt .shelf-tray::before{content:'';position:absolute;z-index:2;left:50%;bottom:6px;width:22px;height:5px;margin-left:-11px;border-radius:3px;background:color-mix(in srgb,var(--c) 55%,#1c3025);box-shadow:0 1px 0 #ffffff66}
+.restock-stage.belt .shelf-slots img{bottom:10%}
+.restock-stage.belt .shelf-tray.is-over{transform:translateY(-2px) scale(1.03);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c) 72%,#1c3025),0 0 0 3px #fff,0 6px 10px #1c302559}
+.restock-stage.belt .shelf-tray.is-hit{animation:belt-squash .3s cubic-bezier(.3,1.5,.5,1)}
+.restock-stage.belt .shelf-tray.is-wrong{box-shadow:inset 0 0 0 2px #c9583c,0 0 0 3px #c9583c}
+.restock-stage.belt .rush-track{height:26px;background:#26342c;box-shadow:inset 0 3px 0 #ffffff26,inset 0 -4px 0 #00000059,0 4px 0 #1a251f,0 8px 8px #1c302540}
+.restock-stage.belt .rush-chute{background:linear-gradient(180deg,#3d8f66,#1f5238);box-shadow:inset 0 1px 0 #ffffff4d,inset 0 -7px 0 #b8e05a,0 3px 6px #1c30254d}
+.restock-stage.belt .rush-item.is-lead::after{top:-13px;margin-left:-9px;border-width:9px;border-top-width:11px;border-top-color:#1f5238;filter:drop-shadow(0 0 0 #fff) drop-shadow(0 1px 0 #ffffffb3)}
+.restock-stage.belt .rush-item.is-lead img{filter:drop-shadow(0 0 5px #fffffff2) drop-shadow(0 3px 2px #1c302566)}
+.belt-fx{position:absolute;inset:0;z-index:7;pointer-events:none;overflow:hidden;border-radius:inherit}
+.belt-spark{position:absolute;width:8px;height:8px;margin:-4px;border-radius:50%;background:var(--c,#f3d98f);animation:belt-spark .5s ease-out forwards}
+.belt-spark:nth-child(odd){width:6px;height:6px;border-radius:2px;background:#fff}
+.belt-call{position:absolute;transform:translate(-50%,-50%);padding:3px 10px;border-radius:99px;background:#1f5238;color:#f6ecd2;font-size:15px;font-weight:800;white-space:nowrap;box-shadow:0 0 0 2px #b8e05a,0 4px 8px #1c302566;animation:belt-call .9s cubic-bezier(.2,1.4,.4,1) forwards}
+.belt-bit{position:absolute;top:-12px;width:8px;height:12px;border-radius:2px;background:var(--c);animation:belt-fall var(--d,1.4s) cubic-bezier(.3,.2,.6,1) var(--w,0s) forwards}
+.restock-wrap.is-won .restock-star:not(.is-lost) svg{animation:belt-star .5s cubic-bezier(.3,1.6,.5,1) backwards}
+.restock-wrap.is-won .restock-star:nth-child(2) svg{animation-delay:.12s}.restock-wrap.is-won .restock-star:nth-child(3) svg{animation-delay:.24s}
+@keyframes belt-squash{0%{transform:none}35%{transform:scale(1.07,.92) translateY(3px)}100%{transform:none}}
+@keyframes belt-spark{0%{transform:none;opacity:1}100%{transform:translate(var(--x),var(--y)) scale(.3);opacity:0}}
+@keyframes belt-call{0%{opacity:0;transform:translate(-50%,-20%) scale(.5)}25%{opacity:1;transform:translate(-50%,-90%) scale(1.1)}80%{opacity:1;transform:translate(-50%,-130%) scale(1)}100%{opacity:0;transform:translate(-50%,-160%) scale(.95)}}
+@keyframes belt-fall{0%{transform:translateY(0) rotate(0);opacity:1}85%{opacity:1}100%{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:0}}
+@keyframes belt-star{0%{transform:scale(.3) rotate(-40deg)}60%{transform:scale(1.5) rotate(8deg)}100%{transform:none}}
+@keyframes belt-bob{0%,100%{transform:none}50%{transform:translateY(-4px)}}
+@keyframes belt-ring{0%{box-shadow:0 0 0 0 #b8e05a}100%{box-shadow:0 0 0 9px #b8e05a00}}
+
+/* The quick how-to over the stage until Start is pressed: the room dims and three white cards carry a number, a
+   picture that moves, and a few words. */
+.belt-how{position:absolute;inset:0;z-index:8;display:grid;align-content:center;gap:9px;margin:0;padding:14px 10px;list-style:none;background:#123222d9;border-radius:inherit}
 .belt-how[hidden]{display:none}
-.belt-how li{display:grid;grid-template-columns:26px 40px 1fr;align-items:center;gap:10px;font-size:15px;line-height:1.25;font-weight:600;color:#2a2414}
-.belt-how b{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#1f5238;color:#f6ecd2;font-size:14px;font-weight:700}
-.belt-how img{width:40px;height:40px;object-fit:contain;filter:drop-shadow(0 2px 1.5px #5a421f59)}
-.belt-how .belt-how-bin{display:grid;place-items:center;width:40px;height:32px;border-radius:7px 7px 4px 4px;background:linear-gradient(180deg,#fffcf3,#f1e6cb);box-shadow:inset 0 0 0 1.5px #b9a57c,0 0 0 2.5px #b8e05a}
-.belt-how .belt-how-bin img{width:24px;height:24px}
+.belt-how li{display:grid;grid-template-columns:28px 50px 1fr;align-items:center;gap:8px;min-height:56px;padding:4px 8px 4px 10px;border-radius:16px;background:linear-gradient(180deg,#fffdf6,#f4ead2);box-shadow:0 3px 0 #c9b88f,0 6px 10px #06180c59;font-size:14px;line-height:1.25;font-weight:700;color:#1c3025;white-space:nowrap}
+.belt-how b{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#b8e05a;color:#1c3025;font-size:15px;font-weight:800;box-shadow:inset 0 -2px 0 #0000001f}
+.belt-how img{width:44px;height:44px;object-fit:contain;filter:drop-shadow(0 2px 1.5px #1c302559)}
+.belt-how .how-pic{position:relative;display:grid;place-items:center;width:50px;height:48px}
+.belt-how .how-roll img{animation:belt-roll 1.6s ease-in-out infinite}
+.belt-how .how-roll::after{content:'';position:absolute;left:0;right:0;bottom:1px;height:7px;border-radius:4px;background:#26342c}
+.belt-how .how-crate{width:46px;height:38px;border-radius:9px;background:linear-gradient(180deg,#f3ecdc 0 58%,var(--c) 58%);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c) 72%,#1c3025)}
+.belt-how .how-tap .how-crate{animation:belt-ring 1.2s ease-out infinite}
+.belt-how .how-crate img{width:24px;height:24px;margin:-8px -5px 0}
+.belt-how .how-same .how-crate{display:flex;justify-content:center;align-items:flex-start;padding-top:9px;animation:belt-bob 1.4s ease-in-out infinite}
+@keyframes belt-roll{0%{transform:translateX(-7px)}50%{transform:translateX(7px)}100%{transform:translateX(-7px)}}
+@media(prefers-reduced-motion:reduce){.belt-how *,.restock-stage.belt .shelf-tray.is-hit,.restock-wrap.is-won .restock-star svg{animation:none!important}.belt-fx{display:none}}
