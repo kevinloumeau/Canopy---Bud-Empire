@@ -13,7 +13,7 @@ test('outside the iOS app reminders are unavailable and harmless',async()=>{
 test('with the plugin, scheduling replaces the previous set',async()=>{
  const calls=[];const plugin={requestPermissions:async()=>({display:'granted'}),cancel:async a=>calls.push(['cancel',a.notifications.length]),schedule:async a=>calls.push(['schedule',a.notifications.length])};
  const r=createReminders({Capacitor:{Plugins:{LocalNotifications:plugin}}});assert.equal(r.available,true);assert.equal(await r.enable(),true);
- await r.schedule(planReminders({now,offlineCapMs:4*3600000,dailyAvailable:true,dailyClock:now}));assert.deepEqual(calls,[['cancel',4],['schedule',1]]);
+ await r.schedule(planReminders({now,offlineCapMs:4*3600000,dailyAvailable:true,dailyClock:now}));assert.deepEqual(calls,[['cancel',6],['schedule',1]]);
 });
 
 test('the next build to finish gets its own reminder; builds under a minute away are skipped',()=>{
@@ -33,3 +33,11 @@ test('the iOS LocalNotifications plugin is installed and linked into the app',as
   const fake={Capacitor:{Plugins:{LocalNotifications:{requestPermissions:async()=>({display:'granted'}),schedule:async()=>{},cancel:async()=>{}}}}};
   const r=createReminders(fake);assert.equal(r.available,true);assert.equal(await r.enable(),true);
 });
+
+test('shop news adds up to two reminders, never within half an hour of another one',()=>{const now=1e12,H=3600000;
+  const news=[{at:now+3.5*H,title:'Maya left a VIP tip',body:'b'},{at:now+7*H,title:'Owen placed a big order',body:'b'},{at:now+10*H,title:'x',body:'b'}];
+  const list=planReminders({now,offlineCapMs:5*H,dailyAvailable:true,dailyClock:now,news});
+  assert.deepEqual(list.map(r=>r.id),[105,101,106]);assert.equal(list[0].title,'Maya left a VIP tip');
+  const close=planReminders({now,offlineCapMs:3.6*H,dailyAvailable:true,dailyClock:now,news});
+  assert.deepEqual(close.map(r=>r.id),[101,106],'the news beside the full safe is dropped');
+  assert.deepEqual(planReminders({now,offlineCapMs:0,dailyAvailable:true,dailyClock:now}).length,0,'no news given is fine');});
