@@ -3,7 +3,7 @@
 // Rules live in spin.js; main.js pays the prize through `pay`.
 import {manageDialog} from './dialog-focus.js';
 import {tieLast} from './no-lone-words.js';
-import {PRIZES,sliceAngles,landingTurn,nextPrize,welcomeReady,takeSpin,freeReady,adSpinsLeft,nextFreeIn,spinClock,prizeById} from './spin.js';
+import {PRIZES,LUCK_FLOOR,sliceAngles,landingTurn,nextPrize,recordPrize,floorDue,spinsToFloor,welcomeReady,takeSpin,freeReady,adSpinsLeft,nextFreeIn,spinClock,prizeById} from './spin.js';
 import {adsLeft,countAd,dayNumber} from './store.js';
 
 const PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5Z"/></svg>';
@@ -41,13 +41,18 @@ export function mountSpin({getState,ads,format,incomeRate,pay,changed,notify,hap
   wrap.innerHTML='<div class="modal store spin" role="dialog" aria-modal="true" aria-labelledby="spinTitle">'+
     '<div class="store-head"><h2 id="spinTitle">Lucky spin</h2><button type="button" class="store-close" aria-label="Close the lucky spin">×</button></div>'+
     '<div class="spin-stage"><img class="spin-pointer" src="'+ART+'pointer.webp" alt="" draggable="false">'+wheelSvg()+'</div>'+
+    // The luck floor: one pip per spin since the last rare prize, the boosts at the end of the row, and one line that
+    // says how close the guaranteed one is. The Odds link sits on that line.
+    '<div class="spin-luck" id="spinLuck"><div class="spin-pips" aria-hidden="true">'+Array.from({length:LUCK_FLOOR-1},()=>'<i></i>').join('')+'<img src="'+prizeIcon('token3')+'" alt="" draggable="false"></div>'+
+    '<p class="spin-luck-line"><span id="spinLuckText"></span> <button type="button" class="spin-odds-link" id="spinOddsLink" aria-expanded="false" aria-controls="spinOdds">Odds</button></p></div>'+
     '<p class="spin-result" id="spinResult" role="status" aria-live="polite"></p>'+
     // The odds sit behind a small "Odds" link under the buttons (Kevin, 2026-11-09: the list was too much on show); the
     // slices are still drawn as wide as their odds.
-    '<ul class="spin-odds" id="spinOdds" aria-label="Prizes and their odds" hidden>'+PRIZES.map(p=>'<li><img src="'+prizeIcon(p.id)+'" alt="" draggable="false"><span>'+tieLast(p.name)+'</span><b>'+p.odds+'%</b></li>').join('')+'</ul>'+
+    '<ul class="spin-odds" id="spinOdds" aria-label="Prizes and their odds" hidden>'+PRIZES.map(p=>'<li><img src="'+prizeIcon(p.id)+'" alt="" draggable="false"><span>'+tieLast(p.name)+'</span><b>'+p.odds+'%</b></li>').join('')+
+      '<li class="spin-floor">'+tieLast('Boosts and the jackpot are rare. One is guaranteed every '+LUCK_FLOOR+' spins.')+'</li></ul>'+
     '<button type="button" class="spin-free" id="spinFree"></button>'+
     '<button type="button" class="store-ad spin-ad" id="spinAd" hidden>'+PLAY+'<span></span><small></small></button>'+
-    '<p class="spin-note"><span id="spinNote"></span>&nbsp;<button type="button" class="spin-odds-link" id="spinOddsLink" aria-expanded="false" aria-controls="spinOdds">Odds</button></p>'+
+    '<p class="spin-note" id="spinNote"></p>'+
   '</div>';
   document.body.append(wrap);
   const $=sel=>wrap.querySelector(sel),turn=$('.spin-turn');
@@ -64,11 +69,11 @@ export function mountSpin({getState,ads,format,incomeRate,pay,changed,notify,hap
     turn.querySelectorAll('.spin-icon').forEach(el=>{el.style.transition=turn.style.transition;el.style.transform='rotate('+(-angle)+'deg)';});
     setTimeout(()=>{busy=false;const got=pay(prize);spin().last=prize.id;result=got||prize.name;changed();haptic('firm');render();},ms+80);}
   // The prize is settled before the spin is counted: the Welcome spin is the one taken while none has been.
-  $('#spinFree').onclick=()=>{const t=now(),first=welcomeReady(spin()),prize=nextPrize(spin(),random());if(busy||!takeSpin(spin(),t,'free'))return;welcomed=first;play(prize);};
+  $('#spinFree').onclick=()=>{const t=now(),first=welcomeReady(spin()),prize=nextPrize(spin(),random());if(busy||!takeSpin(spin(),t,'free'))return;welcomed=first;recordPrize(spin(),prize.id);play(prize);};
   $('#spinAd').onclick=async()=>{const t=now(),day=dayNumber(t);if(busy||!ads.available||adSpinsLeft(spin(),day)<1||adsLeft(store(),day)<1)return;
     busy=true;render();const ok=await ads.show();busy=false;
     const prize=nextPrize(spin(),random());
-    if(ok&&countAd(store(),dayNumber(now()))&&takeSpin(spin(),now(),'ad',dayNumber(now())))play(prize);else render();};
+    if(ok&&countAd(store(),dayNumber(now()))&&takeSpin(spin(),now(),'ad',dayNumber(now()))){recordPrize(spin(),prize.id);play(prize);}else render();};
   function set(el,prop,value){if(el[prop]!==value)el[prop]=value;}
   function render(){if(wrap.hidden&&!busy)return;const s=spin(),t=now(),day=dayNumber(t),ready=freeReady(s,t);
     const adLeft=Math.min(adSpinsLeft(s,day),adsLeft(store(),day)),free=$('#spinFree'),ad=$('#spinAd');
@@ -81,7 +86,12 @@ export function mountSpin({getState,ads,format,incomeRate,pay,changed,notify,hap
     set(ad.querySelector('span'),'textContent',adLeft<1?'No more ad spins today':(ads.free?'Free spin':'Spin with an ad'));
     set(ad.querySelector('small'),'textContent',adLeft<1?'':'· '+adLeft+' left today');
     set($('#spinResult'),'innerHTML',result?'You won <b>'+tieLast(result)+'</b>':'');
-    set($('#spinNote'),'textContent',welcome?'Your first spin always lands the jackpot.':ready?'One free spin every 8 hours. Spins can’t be bought.':'Free spins come every 8 hours. Spins can’t be bought.');}
+    set($('#spinNote'),'textContent',tieLast(welcome?'Your first spin always lands the jackpot.':'One free spin every 8 hours. Spins can’t be bought.'));
+    // While the wheel turns the row keeps the count the spin started from, so the result is not given away early.
+    if(!busy){const due=floorDue(s),left=spinsToFloor(s),filled=LUCK_FLOOR-left;
+      $('#spinLuck').classList.toggle('is-due',due&&!welcome);
+      wrap.querySelectorAll('.spin-pips i').forEach((pip,i)=>pip.classList.toggle('is-on',i<filled));
+      set($('#spinLuckText'),'textContent',welcome?'Then a rare prize every '+LUCK_FLOOR+' spins or sooner.':due?'Your next spin is a rare prize.':'Rare prize within '+left+' spins.');}}
   setInterval(()=>{if(!wrap.hidden&&!busy)render();},1000);
   return {open,close,render};
 }

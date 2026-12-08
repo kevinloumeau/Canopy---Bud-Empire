@@ -25,15 +25,36 @@ export function prizeById(id){return PRIZES.find(p=>p.id===id)||null;}
 // spin that is not rolled, and the wheel's button and note say so before the tap.
 export const WELCOME_PRIZE='jackpot';
 export function welcomeReady(s){return !!s&&s.spins===0;}
-// The prize for the spin about to be taken: the jackpot on the Welcome spin, otherwise rolled by the odds from `r`.
-export function nextPrize(s,r){return welcomeReady(s)?prizeById(WELCOME_PRIZE):rollPrize(r);}
+// The luck floor (Kevin, 2026-12-08, the fair half of a casino's fixed payout rate: luck is smoothed in the player's
+// favour and the rule is shown). The rare prizes are the boosts and the jackpot, 11% of spins between them. `dry`
+// counts the spins since the last one; after LUCK_FLOOR-1 dry spins the next is rolled among the rare prizes only, by
+// their own odds. So a rare prize comes at least every LUCK_FLOOR spins, which at five spins a day is under three days.
+// It lifts the rare share from 11% to about 15% and the average spin from about 32 to about 38 minutes of sales, and
+// five spins a day still hand out under one boost (spin.test.js).
+export const RARE=['token1','token3','jackpot'],LUCK_FLOOR=12;
+export function isRare(id){return RARE.includes(id);}
+export function rollRare(r){const rare=PRIZES.filter(p=>isRare(p.id)),total=rare.reduce((t,p)=>t+p.odds,0);let x=Math.max(0,Math.min(.999999,r))*total;
+  for(const p of rare){if(x<p.odds)return p;x-=p.odds;}return rare[rare.length-1];}
+// The next spin is the guaranteed one.
+export function floorDue(s){return (s.dry||0)>=LUCK_FLOOR-1;}
+// A rare prize comes within this many spins, the guaranteed one included (1: it is the next spin).
+export function spinsToFloor(s){return Math.max(1,LUCK_FLOOR-(s.dry||0));}
+// Counts a prize toward the floor: a rare one starts the count again.
+export function recordPrize(s,id){s.dry=isRare(id)?0:Math.min(LUCK_FLOOR-1,(s.dry||0)+1);}
+// How often a rare prize comes with the floor, as a share of spins: one per run of dry spins, and a run ends by luck
+// or at the floor.
+export function rareShare(){const p=PRIZES.filter(x=>isRare(x.id)).reduce((t,x)=>t+x.odds,0)/PRIZES.reduce((t,x)=>t+x.odds,0);
+  let run=0;for(let k=0;k<LUCK_FLOOR;k++)run+=Math.pow(1-p,k);return 1/run;}
+// The prize for the spin about to be taken: the jackpot on the Welcome spin, a rare prize when the floor is due,
+// otherwise rolled by the odds from `r`.
+export function nextPrize(s,r){return welcomeReady(s)?prizeById(WELCOME_PRIZE):floorDue(s)?rollRare(r):rollPrize(r);}
 const num=(v,lo,hi,d)=>Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):d;
 // A new player starts with one free spin ready.
-export function freshSpin(){return {free:1,nextAt:0,ad:{day:0,count:0},spins:0,last:null};}
+export function freshSpin(){return {free:1,nextAt:0,ad:{day:0,count:0},spins:0,last:null,dry:0};}
 export function migrateSpin(old){const s=freshSpin();if(!old||typeof old!=='object')return s;
   s.free=Math.floor(num(old.free,0,SPIN_BANK,1));s.nextAt=num(old.nextAt,0,8.64e15,0);
   if(old.ad&&typeof old.ad==='object')s.ad={day:Math.floor(num(old.ad.day,0,1e9,0)),count:Math.floor(num(old.ad.count,0,99,0))};
-  s.spins=Math.floor(num(old.spins,0,1e9,0));s.last=prizeById(old.last)?old.last:null;return s;}
+  s.spins=Math.floor(num(old.spins,0,1e9,0));s.last=prizeById(old.last)?old.last:null;s.dry=Math.floor(num(old.dry,0,LUCK_FLOOR-1,0));return s;}
 // Adds the free spins that came due. While the bank is full the clock waits; it starts again when a spin is used.
 export function refill(s,now){if(s.free>=SPIN_BANK){s.nextAt=0;return s.free;}
   if(!s.nextAt)s.nextAt=now+SPIN_EVERY;
