@@ -1,6 +1,6 @@
 // Stock the shelves, belt version, on the card (rules in restock-belt.js, belt motion in restock-rush.js, the card in
 // restock-shell.js). The stage is the back room: the shop's oak shelving unit of empty cubbies on top, and under it the belt with the
-// delivery chute at its left (showing how many are still to come). The front item wears a marker; tapping a bin sends
+// delivery chute at its left (showing how many are still to come). The front item stands a little taller; tapping a shelf sends
 // it there. Any item can also be dragged to a bin.
 import {createShell,PRODUCTS,PRODUCT_NAMES} from './restock-shell.js';
 import {tieLast} from './no-lone-words.js';
@@ -53,6 +53,7 @@ export function mountBelt({income,format,pay,done=()=>0,haptic=()=>{},sound=()=>
       if(it.state==='wait'){it.state='belt';it.el.hidden=false;}
       const size=it.el.offsetWidth;it.el.style.transform='translate('+(g.x0+(g.x1-g.x0)*p-size/2).toFixed(1)+'px,'+(g.y-size+7).toFixed(1)+'px)';
       it.el.classList.toggle('is-lead',i===front);});
+    unit.classList.toggle('is-ready',front>=0&&game.started&&!game.finished);
     tread.style.transform='translateX('+((run*(g.x1-g.x0))%28).toFixed(1)+'px)';
     const count=game.sorted+'/'+game.plan.items.length;if(chute.textContent!==count)chute.textContent=count;
     shell.meter(rushStars(game.misses),rushBars(game.misses));}
@@ -95,7 +96,10 @@ export function mountBelt({income,format,pay,done=()=>0,haptic=()=>{},sound=()=>
     const s=stage.getBoundingClientRect(),size=it.el.offsetWidth;it.el.style.transform='translate('+(e.clientX-s.left-size/2)+'px,'+(e.clientY-s.top-size*.75)+'px) scale(1.1)';
     const over=binAt(e.clientX,e.clientY-20);bins().forEach((b,k)=>b.classList.toggle('is-over',k===over));});
   function release(e){const d=game&&game.drag;if(!d||d.id!==e.pointerId)return;game.drag=null;bins().forEach(b=>b.classList.remove('is-over'));
-    const it=game.items[d.i];if(!d.moving||it.state!=='held')return;const over=e.type==='pointerup'?binAt(e.clientX,e.clientY-20):-1;
+    const it=game.items[d.i];
+    // A plain tap on an item does nothing to it: the shelves hop, to show where the tap belongs.
+    if(!d.moving){unit.classList.remove('is-nudge');void unit.offsetWidth;unit.classList.add('is-nudge');setTimeout(()=>unit.classList.remove('is-nudge'),340);return;}
+    if(it.state!=='held')return;const over=e.type==='pointerup'?binAt(e.clientX,e.clientY-20):-1;
     if(over>=0)settle(d.i,over);else{it.state='belt';it.el.classList.remove('is-held');}}
   itemsEl.addEventListener('pointerup',release);itemsEl.addEventListener('pointercancel',release);
   if(window.ResizeObserver)new ResizeObserver(()=>{if(game&&shell.isOpen)draw();}).observe(stage);

@@ -234,8 +234,13 @@
 .restock-stage.belt .rush-belt::after{content:'';position:absolute;left:34px;right:8px;bottom:-11px;height:9px;background:radial-gradient(circle,#cfd8d2 0 2px,#7f8b84 2.4px 3.6px,#0000 4px) 0 0/22px 9px repeat-x}
 .restock-stage.belt .rush-chute{width:54px;height:60px;bottom:-9px;border-radius:12px 12px 8px 8px;background:linear-gradient(180deg,#3a7d5c,#2c664b 60%,#153d2b);box-shadow:inset 0 1px 0 #ffffff4d,inset 0 0 0 2px #153d2b,0 4px 6px #06180c66}
 .restock-stage.belt .rush-chute b{min-width:42px;padding:5px 2px;border-radius:6px;background:#0b1f15;color:#bdd96a;font-size:13px;font-weight:800;text-align:center;letter-spacing:.02em;box-shadow:inset 0 2px 3px #000000b3,0 1px 0 #ffffff33}
-.restock-stage.belt .rush-item.is-lead::after{top:-13px;margin-left:-9px;border-width:9px;border-top-width:11px;border-top-color:#1f5238;filter:drop-shadow(0 0 0 #fff) drop-shadow(0 1px 0 #ffffffb3)}
-.restock-stage.belt .rush-item.is-lead img{filter:drop-shadow(0 0 4px #f5e8ca) drop-shadow(0 0 9px #f5e8cacc) drop-shadow(0 3px 2px #06180c80)}
+/* The front item carries no arrow or glow (Kevin: they made it look like you tap the item). It only stands a little
+   taller; the invitation to tap is on the shelves, whose frames breathe cream while an item is waiting. */
+.restock-stage.belt .rush-item.is-lead::after{display:none}
+.restock-stage.belt .rush-item.is-lead img{transform:scale(1.12);transform-origin:50% 100%;transition:transform .2s ease}
+.restock-stage.belt .shelf-unit.is-ready .shelf-tray:not(.is-full){animation:belt-invite 1.5s ease-in-out infinite}
+.restock-stage.belt .shelf-unit.is-nudge .shelf-tray:not(.is-full){animation:belt-squash .3s cubic-bezier(.3,1.5,.5,1)}
+@keyframes belt-invite{0%,100%{outline:2px solid #f5e8ca00;outline-offset:0}50%{outline:2px solid #f5e8cae6;outline-offset:1px}}
 .belt-fx{position:absolute;inset:0;z-index:7;pointer-events:none;overflow:hidden;border-radius:inherit}
 .belt-spark{position:absolute;width:8px;height:8px;margin:-4px;border-radius:50%;background:var(--c,#f3d98f);animation:belt-spark .5s ease-out forwards}
 .belt-spark:nth-child(odd){width:6px;height:6px;border-radius:2px;background:#fff}
@@ -269,4 +274,4 @@
 .belt-how .how-crate img{width:24px;height:24px;margin:0 -5px}
 .belt-how .how-same .how-crate{display:flex;justify-content:center;align-items:flex-start;padding-top:10px;animation:belt-bob 1.4s ease-in-out infinite}
 @keyframes belt-roll{0%{transform:translateX(-7px)}50%{transform:translateX(7px)}100%{transform:translateX(-7px)}}
-@media(prefers-reduced-motion:reduce){.belt-how *,.restock-stage.belt .shelf-tray.is-hit,.restock-wrap.is-won .restock-star svg{animation:none!important}.belt-fx{display:none}}
+@media(prefers-reduced-motion:reduce){.belt-how *,.restock-stage.belt .shelf-unit .shelf-tray,.restock-stage.belt .shelf-tray.is-hit,.restock-wrap.is-won .restock-star svg{animation:none!important}.belt-fx{display:none}}
