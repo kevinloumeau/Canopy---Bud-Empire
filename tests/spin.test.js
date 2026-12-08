@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {PRIZES,SPIN_EVERY,SPIN_BANK,AD_SPINS_PER_DAY,freshSpin,migrateSpin,refill,freeReady,nextFreeIn,takeSpin,adSpinsLeft,rollPrize,sliceAngles,landingTurn,prizePay,expectedSeconds,spinClock} from '../src/spin.js';
+import {PRIZES,SPIN_EVERY,SPIN_BANK,AD_SPINS_PER_DAY,freshSpin,migrateSpin,refill,freeReady,nextFreeIn,takeSpin,adSpinsLeft,rollPrize,sliceAngles,landingTurn,prizePay,expectedSeconds,spinClock,RARE,LUCK_FLOOR,isRare,rollRare,floorDue,spinsToFloor,recordPrize,rareShare,nextPrize} from '../src/spin.js';
 import {freshStore,migrateStore,grantPurchase,forSale,fillJar,rewardWay,JAR_MAX,JAR_MIN,productByKey} from '../src/store.js';
 const T=1e12;
 test('the odds add up to 100 and the slices fill the wheel by their odds',()=>{
@@ -36,3 +36,20 @@ test('ad-free rewards pays every ad button without an ad',()=>{const s=freshStor
   assert.equal(rewardWay(s,false),null);assert.equal(rewardWay(s,true),'ad');
   grantPurchase(s,productByKey('adfree').id,'a1');assert.equal(s.owned.adfree,true);assert.equal(rewardWay(s,false),'free');assert.equal(forSale(s,'adfree'),false);
   assert.equal(migrateStore(JSON.parse(JSON.stringify(s))).owned.adfree,true);});
+
+test('the luck floor: a rare prize at least every 12 spins, and the count starts again on any rare prize',()=>{const s=freshSpin();takeSpin(s,T,'free');
+  for(let i=0;i<LUCK_FLOOR-1;i++){assert.equal(floorDue(s),false,'spin '+i);assert.equal(spinsToFloor(s),LUCK_FLOOR-i);assert.equal(isRare(nextPrize(s,0).id),false,'a common roll stays common');recordPrize(s,'cash10');}
+  assert.equal(floorDue(s),true);assert.equal(spinsToFloor(s),1);
+  for(const r of [0,.2,.5,.8,.99])assert.ok(isRare(nextPrize(s,r).id),'the guaranteed spin is rare whatever the roll');
+  recordPrize(s,nextPrize(s,0).id);assert.equal(s.dry,0);assert.equal(floorDue(s),false);
+  recordPrize(s,'coffee');recordPrize(s,'jackpot');assert.equal(s.dry,0,'a lucky rare prize resets it too');});
+test('the guaranteed prize is rolled among the rare prizes by their own odds',()=>{const n={};for(let i=0;i<1100;i++){const p=rollRare(i/1100);n[p.id]=(n[p.id]||0)+1;}
+  assert.deepEqual(Object.keys(n).sort(),RARE.slice().sort());assert.equal(n.token1,800);assert.equal(n.token3,200);assert.equal(n.jackpot,100);});
+test('no run of spins goes dry past the floor, and it never makes a spin worse',()=>{let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  const s=freshSpin();takeSpin(s,T,'free');let dry=0,worst=0,rare=0;const N=20000;
+  for(let i=0;i<N;i++){const p=nextPrize(s,rnd());recordPrize(s,p.id);if(isRare(p.id)){rare++;dry=0;}else{dry++;worst=Math.max(worst,dry);}}
+  assert.ok(worst<=LUCK_FLOOR-1,'worst dry run '+worst);assert.ok(Math.abs(rare/N-rareShare())<.01,'rare share '+rare/N+' vs '+rareShare());assert.ok(rareShare()>.11);});
+test('with the floor, five spins a day still give under one boost',()=>{
+  const rare=PRIZES.filter(p=>isRare(p.id)),odds=rare.reduce((t,p)=>t+p.odds,0),tokensPerRare=rare.reduce((t,p)=>t+p.odds/odds*(p.tokens||0),0);
+  assert.ok(tokensPerRare*rareShare()*5<1,'boosts a day: '+tokensPerRare*rareShare()*5);});
+test('the floor count is saved and cleaned',()=>{assert.equal(freshSpin().dry,0);assert.equal(migrateSpin({dry:5}).dry,5);assert.equal(migrateSpin({dry:99}).dry,LUCK_FLOOR-1);assert.equal(migrateSpin({dry:'x'}).dry,0);});

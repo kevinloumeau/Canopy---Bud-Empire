@@ -36,3 +36,20 @@
 .lane-chip.spin-pill:active,.lane-chip.store-pill:active{transform:scale(.97)}
 .modal.spin .spin-odds[hidden]{display:none}
 .modal.spin .spin-odds-link{display:inline;margin:0;padding:2px 0;border:0;background:none;color:var(--ui-ink);font:600 12px/1.3 'Bricolage Grotesque',system-ui,sans-serif;text-decoration:underline;text-decoration-color:#f3f0e466;text-underline-offset:2px;cursor:pointer;white-space:nowrap}
+
+/* The luck floor row under the wheel: eleven pips that fill with each spin since the last rare prize, the three
+   boosts waiting at the end, and one quiet line with the Odds link. When the next spin is the guaranteed one the row
+   glows leaf green. Never brass (brass is the next buy's). */
+.modal.spin .spin-luck{display:grid;justify-content:center;justify-items:center;gap:6px;margin:0}
+/* The Odds link keeps a full-size touch target without making its line 44px tall. */
+.modal.spin .spin-luck-line .spin-odds-link{position:relative;min-height:0}
+.modal.spin .spin-luck-line .spin-odds-link::after{content:'';position:absolute;inset:-14px -12px}
+.modal.spin .spin-pips{display:flex;align-items:center;gap:5px}
+.modal.spin .spin-pips i{width:12px;height:6px;border-radius:3px;background:#ffffff1c;box-shadow:inset 0 0 0 1px #ffffff14;transition:background .3s,box-shadow .3s}
+.modal.spin .spin-pips i.is-on{background:var(--ui-leaf-glow);box-shadow:0 0 6px #a8dc5266}
+.modal.spin .spin-pips img{width:22px;height:22px;margin-left:1px;object-fit:contain;filter:drop-shadow(0 2px 2px #06180c8c);opacity:.75;transition:opacity .3s,transform .3s}
+.modal.spin .spin-luck.is-due .spin-pips img{opacity:1;transform:scale(1.18)}
+.modal.spin .spin-luck-line{margin:0;font-size:12.5px;line-height:1.3;color:var(--ui-soft);text-align:center}
+.modal.spin .spin-luck.is-due .spin-luck-line span{color:var(--ui-leaf-glow);font-weight:600}
+.modal.spin .spin-odds .spin-floor{grid-column:1/-1;display:block;margin-top:2px;color:var(--ui-soft);text-align:center}
+@media(prefers-reduced-motion:reduce){.modal.spin .spin-pips i,.modal.spin .spin-pips img{transition:none}}
