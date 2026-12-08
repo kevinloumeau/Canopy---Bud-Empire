@@ -26,10 +26,11 @@ export const JAR_MAX=10,JAR_MIN=3,JAR_SECONDS=3600;
 export function productByKey(key){return PRODUCTS.find(p=>p.key===key)||null;}
 export function productById(id){return PRODUCTS.find(p=>p.id===id)||null;}
 import {freshSpin,migrateSpin} from './spin.js';
+import {freshRating,migrateRating} from './rating.js';
 const DAY=86400000;
 const num=(v,lo,hi)=>Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):lo;
 // shiftGift: the first shift's boost was handed over (first-shift.js); once per install, like the store's own gift.
-export function freshStore(){return {tokens:0,boostEnds:0,owned:{},txns:[],gift:false,shiftGift:false,ads:{day:0,count:0},spent:0,jar:0,spin:freshSpin()};}
+export function freshStore(){return {tokens:0,boostEnds:0,owned:{},txns:[],gift:false,shiftGift:false,ads:{day:0,count:0},spent:0,jar:0,spin:freshSpin(),rating:freshRating()};}
 export function migrateStore(old){
   const s=freshStore();if(!old||typeof old!=='object')return s;
   s.tokens=Math.floor(num(old.tokens,0,1e6));s.boostEnds=num(old.boostEnds,0,8.64e15);
@@ -38,7 +39,7 @@ export function migrateStore(old){
   s.gift=old.gift===true;s.shiftGift=old.shiftGift===true;
   if(old.ads&&typeof old.ads==='object')s.ads={day:Math.floor(num(old.ads.day,0,1e9)),count:Math.floor(num(old.ads.count,0,99))};
   s.spent=Math.floor(num(old.spent,0,1e9));
-  s.jar=num(old.jar,0,JAR_MAX);s.spin=migrateSpin(old.spin);
+  s.jar=num(old.jar,0,JAR_MAX);s.spin=migrateSpin(old.spin);s.rating=migrateRating(old.rating);
   return s;
 }
 // Seconds of boost left at `now` (ms).
