@@ -10,13 +10,13 @@ import {BELT_STAGES,BELT_PLACES,beltStageIndex,beltPlan,beltStart,beltPlace} fro
 // The quick how-to shown over the stage until Start (Kevin: "add quick instructions too").
 // The spark and confetti colours (the shop's cream, gold and lime), and what a run of right answers is called.
 const CRATE=['#f3d98f','#b8e05a','#fffaf0','#e7b94a','#8fd16a','#f6ecd2'],CALLS={3:'Nice!',5:'On a roll!',8:'Unstoppable!',12:'Perfect run!'};
-const HOW=['Items roll in on the belt.','Tap a bin to shelve it.','Same product, same bin.'];
+const HOW=[['Watch','Items roll in.'],['Tap','Pick a shelf for it.'],['Match','Same product, same shelf.']];
 
 export function mountBelt({income,format,pay,done=()=>0,haptic=()=>{},sound=()=>{},art=k=>'icons/restock/'+k+'.webp',coinArt,random=Math.random,clock=()=>performance.now(),onClose=()=>{}}){
   const shell=createShell({id:'beltModal',title:'Stock the shelves',income,format,pay,onClose,coinArt,closeLabel:'Close stock the shelves'}),stage=shell.stage;
   stage.classList.add('shelf','belt');
-  stage.innerHTML='<div class="shelf-unit"></div><div class="rush-belt"><div class="rush-track"><i></i></div><span class="rush-chute"><b></b></span></div><div class="rush-items" aria-hidden="true"></div><div class="belt-fx" aria-hidden="true"></div><ol class="belt-how"></ol>';
-  const $=sel=>stage.querySelector(sel),unit=$('.shelf-unit'),track=$('.rush-track'),tread=$('.rush-track i'),chute=$('.rush-chute b'),itemsEl=$('.rush-items'),how=$('.belt-how'),fx=$('.belt-fx');
+  stage.innerHTML='<div class="shelf-unit"></div><div class="rush-belt"><div class="rush-track"><i></i></div><span class="rush-chute"><b></b></span><p class="belt-sum" hidden></p></div><div class="rush-items" aria-hidden="true"></div><div class="belt-fx" aria-hidden="true"></div><ol class="belt-how"></ol>';
+  const $=sel=>stage.querySelector(sel),unit=$('.shelf-unit'),track=$('.rush-track'),tread=$('.rush-track i'),chute=$('.rush-chute b'),itemsEl=$('.rush-items'),how=$('.belt-how'),fx=$('.belt-fx'),sum=$('.belt-sum'),titleEl=shell.wrap.querySelector('h2');
   let game=null,frame=0;
   const pic=kind=>'<img src="'+art(PRODUCTS[kind])+'" alt="" draggable="false">';
   const bins=()=>[...unit.querySelectorAll('.shelf-tray')];
@@ -32,17 +32,18 @@ export function mountBelt({income,format,pay,done=()=>0,haptic=()=>{},sound=()=>
     itemsEl.innerHTML='';
     game.items=plan.items.map((it,i)=>{const el=document.createElement('span');el.className='rush-item';el.dataset.item=i;el.hidden=true;el.innerHTML=pic(it.kind);itemsEl.append(el);return {el,state:'wait'};});
     {const k=plan.items[0].kind,p='<img src="'+art(PRODUCTS[k])+'" alt="">',pics=['<span class="how-pic how-roll">'+p+'</span>','<span class="how-pic how-tap"><span class="how-crate" style="--c:'+CRATE[1]+'"></span></span>','<span class="how-pic how-same"><span class="how-crate" style="--c:'+CRATE[0]+'">'+p+p+'</span></span>'];
-      how.innerHTML=HOW.map((line,n)=>'<li><b>'+(n+1)+'</b>'+pics[n]+'<span>'+tieLast(line)+'</span></li>').join('');how.hidden=false;}
-    fx.innerHTML='';shell.wrap.classList.remove('is-won');
+      how.innerHTML=HOW.map((line,n)=>'<li><b>'+(n+1)+'</b>'+pics[n]+'<span><strong>'+line[0]+'</strong>'+tieLast(line[1])+'</span></li>').join('');how.hidden=false;}
+    fx.innerHTML='';shell.wrap.classList.remove('is-won');shell.wrap.classList.add('is-intro');titleEl.textContent='Stock the shelves';sum.hidden=true;
+    game.total={};plan.items.forEach(it=>{game.total[it.kind]=(game.total[it.kind]||0)+1;});
     shell.hint('');shell.foot('start');shell.meter(3,[1,1,1]);
     shell.open({leaving:()=>{cancelAnimationFrame(frame);game=null;},go:start});draw();}
   // Draws bin `b`: its product in rows (the newest popping in), then its bare places.
   function bin(b,pop){const el=bins()[b],kind=game.state.kind[b],n=game.state.fill[b];
-    el.setAttribute('aria-label',kind<0?'Empty bin':PRODUCT_NAMES[kind]+' bin, '+n);
+    el.setAttribute('aria-label',kind<0?'Empty shelf':PRODUCT_NAMES[kind]+' shelf, '+n);el.classList.toggle('is-full',kind>=0&&n===game.total[kind]);
     // Places fill from the front row (along the crate's lip), left to right, then the row behind it.
     el.querySelector('.shelf-slots').innerHTML=Array.from({length:BELT_PLACES},(v,k)=>{const back=k>=BELT_PLACES/2,at=' style="grid-area:'+(back?1:2)+'/'+(k%(BELT_PLACES/2)+1)+'"';
       return k>=n?'<i'+at+'></i>':'<i class="is-in c'+(k%(BELT_PLACES/2))+(back?' is-back':'')+(pop&&k===n-1&&!shell.still()?'':' is-set')+'"'+at+'>'+pic(kind)+'</i>';}).join('');}
-  function start(){if(!game||game.started)return;how.hidden=true;game.started=true;game.t0=clock();shell.foot('pay');sound('start');haptic('select');if(!shell.still())frame=requestAnimationFrame(tick);}
+  function start(){if(!game||game.started)return;how.hidden=true;shell.wrap.classList.remove('is-intro');game.started=true;game.t0=clock();shell.foot('pay');sound('start');haptic('select');if(!shell.still())frame=requestAnimationFrame(tick);}
   const lead=()=>game.items.findIndex(it=>it.state==='belt');
   // One frame: every item to its place on the belt, the front one marked, the chute's count, the tread's slide.
   function draw(){if(!game)return;const g=span(),t=game.t,run=beltRun(game.plan,t),front=lead();let waiting=0;
@@ -53,7 +54,7 @@ export function mountBelt({income,format,pay,done=()=>0,haptic=()=>{},sound=()=>
       const size=it.el.offsetWidth;it.el.style.transform='translate('+(g.x0+(g.x1-g.x0)*p-size/2).toFixed(1)+'px,'+(g.y-size+7).toFixed(1)+'px)';
       it.el.classList.toggle('is-lead',i===front);});
     tread.style.transform='translateX('+((run*(g.x1-g.x0))%28).toFixed(1)+'px)';
-    const count=String(waiting);if(chute.textContent!==count)chute.textContent=count;
+    const count=game.sorted+'/'+game.plan.items.length;if(chute.textContent!==count)chute.textContent=count;
     shell.meter(rushStars(game.misses),rushBars(game.misses));}
   function tick(){if(!game||game.finished||!game.started)return;game.t=(clock()-game.t0)/1000;draw();
     if(game&&!game.finished)frame=requestAnimationFrame(tick);}
@@ -78,7 +79,8 @@ export function mountBelt({income,format,pay,done=()=>0,haptic=()=>{},sound=()=>
   function confetti(){if(shell.still())return;const w=stage.clientWidth,h=stage.clientHeight;for(let n=0;n<28;n++){const el=document.createElement('i');el.className='belt-bit';
     el.style.cssText='left:'+(Math.random()*w).toFixed(0)+'px;--c:'+CRATE[n%CRATE.length]+';--x:'+((Math.random()-.5)*80).toFixed(0)+'px;--y:'+(h*(.6+Math.random()*.4)).toFixed(0)+'px;--r:'+((Math.random()-.5)*900).toFixed(0)+'deg;--d:'+(1.1+Math.random()*.7).toFixed(2)+'s;--w:'+(Math.random()*.3).toFixed(2)+'s';fx.append(el);}
     setTimeout(()=>{fx.innerHTML='';},2400);}
-  function finish(){if(!game||game.finished)return;game.finished=true;cancelAnimationFrame(frame);draw();stage.classList.add('is-done');shell.wrap.classList.add('is-won');confetti();
+  function finish(){if(!game||game.finished)return;game.finished=true;cancelAnimationFrame(frame);draw();stage.classList.add('is-done');shell.wrap.classList.add('is-won');confetti();titleEl.textContent='Shelves stocked!';
+    sum.innerHTML='<b>'+game.sorted+'</b> shelved'+(game.misses?' <i>·</i> <b>'+game.misses+'</b> missed':' <i>·</i> no misses');sum.hidden=false;
     shell.foot('collect');sound('coin');haptic('firm');}
 
   // A tap on a bin sends the front item there.
@@ -101,7 +103,7 @@ export function mountBelt({income,format,pay,done=()=>0,haptic=()=>{},sound=()=>
   // For screenshots and tests: start, jump the clock to `time` seconds shelving everything due before it (sending the
   // first `miss` of them to a wrong bin), or play the whole delivery with `all`.
   function debug({time,miss=0,all=false}={}){if(!game)return null;
-    if(time!==undefined||all){if(!game.started){how.hidden=true;game.started=true;game.t0=clock();shell.foot('pay');}
+    if(time!==undefined||all){if(!game.started){how.hidden=true;shell.wrap.classList.remove('is-intro');game.started=true;game.t0=clock();shell.foot('pay');}
       const upto=all?Infinity:time;let missed=0;
       game.plan.items.forEach((it,i)=>{if(!game||game.items[i].state==='done')return;const gone=all||itemAt(game.plan,i,upto)>=.62;if(!gone)return;
         game.t=Math.max(game.t,it.at+.1);game.items[i].state='belt';game.items[i].el.hidden=false;
