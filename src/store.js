@@ -28,13 +28,14 @@ export function productById(id){return PRODUCTS.find(p=>p.id===id)||null;}
 import {freshSpin,migrateSpin} from './spin.js';
 const DAY=86400000;
 const num=(v,lo,hi)=>Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):lo;
-export function freshStore(){return {tokens:0,boostEnds:0,owned:{},txns:[],gift:false,ads:{day:0,count:0},spent:0,jar:0,spin:freshSpin()};}
+// shiftGift: the first shift's boost was handed over (first-shift.js); once per install, like the store's own gift.
+export function freshStore(){return {tokens:0,boostEnds:0,owned:{},txns:[],gift:false,shiftGift:false,ads:{day:0,count:0},spent:0,jar:0,spin:freshSpin()};}
 export function migrateStore(old){
   const s=freshStore();if(!old||typeof old!=='object')return s;
   s.tokens=Math.floor(num(old.tokens,0,1e6));s.boostEnds=num(old.boostEnds,0,8.64e15);
   if(old.owned&&typeof old.owned==='object')PRODUCTS.forEach(p=>{if(p.type==='nonconsumable'&&old.owned[p.key]===true)s.owned[p.key]=true;});
   if(Array.isArray(old.txns))s.txns=old.txns.filter(t=>typeof t==='string'&&t).slice(-60);
-  s.gift=old.gift===true;
+  s.gift=old.gift===true;s.shiftGift=old.shiftGift===true;
   if(old.ads&&typeof old.ads==='object')s.ads={day:Math.floor(num(old.ads.day,0,1e9)),count:Math.floor(num(old.ads.count,0,99))};
   s.spent=Math.floor(num(old.spent,0,1e9));
   s.jar=num(old.jar,0,JAR_MAX);s.spin=migrateSpin(old.spin);

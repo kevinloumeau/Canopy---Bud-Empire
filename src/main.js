@@ -71,7 +71,8 @@ import {mountSpin} from './spin-ui.js';
 import {mountBelt} from './restock-belt-ui.js';
 import {migrateRestock,tickDelivery,deliveryDone} from './restock-belt.js';
 import {CAMPAIGNS,freshMarketing,migrateMarketing,lift as marketingLift,runLeft as marketingRunLeft,restLeft as marketingRestLeft,phase as marketingPhase,price as marketingPrice,launch as launchCampaign,clock as marketingClock,MIN_LIFT as MARKETING_MIN_LIFT} from './marketing.js';
-import {freeReady} from './spin.js';
+import {freeReady,welcomeReady} from './spin.js';
+import {FIRST_SHIFT,freshFirstShift,migrateFirstShift,startFirstShift,tickFirstShift,recapDue,recapTotals} from './first-shift.js';
 import {avatarId,workSpots,createWalker,sendTo,sendToSpot,floorSpot,stepWalker,handsOn,migrateManager,CALLS,CALL_LASTS,CALL_WORK,managerLevel,levelProgress,handsOnAt,callPay,createCalls,tickCalls} from './manager.js';
 import {createPurchases} from './purchases.js';
 import {createAds} from './rewarded-ads.js';
@@ -94,7 +95,7 @@ if(/[?&]ui=kit(&|$)/.test(location.search))mountUiKit();
   // Contract progression is defined in depth.js, including post-city milestones.
   var $=function(id){return document.getElementById(id)};
   // A new shop starts as seven construction sites: the door and six stations are raised for free during the intro, then the sign flips.
-  function fresh(){return{researchVersion:RESEARCH_VERSION,marketing:freshMarketing(),store:freshStore(),manager:migrateManager(null),restock:migrateRestock(null),quotes:{},forks:freshForks(),shopPlay:migrateShopPlay(),money:30,lifetime:0,orderCounters:1,lightMode:null,journey:migrateJourney(),autoDrone:migrateAutoDrone(),pickupWindow:migrateWindow(),atm:migrateAtm(),atmEarned:0,builds:migrateBuilds(),flagship:0,flagshipSeen:false,city:migrateCity(),citySeen:[],productMenu:migrateMenu(),sound:true,music:true,haptics:true,empire:migrateProgression(),popup:migratePopup(),idStaff:0,curingLevel:0,durationLevel:0,kioskSpeedLevel:0,onlineBonusLevel:0,comfortLevel:0,offlineLevel:0,spenderClock:180,shopEvents:0,rushTime:0,deals:migrateDeals(),crosses:{done:[],active:null},achievements:[],reminders:false,reminderOffered:false,perks:{points:0,levels:{}},run:freshRun(),trainerClock:0,scannerLevel:0,webLevel:0,trafficLevel:0,pickupLevel:0,readyLevel:0,strains:[1,0,0,0],activeStrain:0,menuStrains:[0],lines:[0,0,0,0,0,0],doorBuilt:false,shopOpen:false,stock:[0,0,0,0,0],staff:[0,0,0,0,0,0],abilities:migrateAbilities(),sold:0,kiosk:false,secondKiosk:false,thirdKiosk:false,lounge:0,loungeStaff:0,loungeLift:false,loungeSessions:0,loungeEarned:0,queueLevel:0,storageLevel:0,onlineCompleted:0,onlineRequests:0,hints:{web:false,storage:false,queue:false},multiplier:1,globalLevel:0,contract:0,guideGrant:0,lastSeen:Date.now(),theme:'dispensary',gameSpeed:1,strainTrend:strains.migrateTrend(null,4),vipBuzz:0,seedBatchLevel:0,growBatchLevel:0,harvestBatchLevel:0,packSpeedLevel:0,serviceLevel:0,signLevel:0,loyaltyLevel:0,basketLevel:0,terpeneLevel:0,breedingLevel:0,displayLevel:0,trendLevel:0,fleetLevel:0,cargoLevel:0,repeatLevel:0}}
+  function fresh(){return{researchVersion:RESEARCH_VERSION,marketing:freshMarketing(),store:freshStore(),manager:migrateManager(null),restock:migrateRestock(null),firstShift:freshFirstShift(),quotes:{},forks:freshForks(),shopPlay:migrateShopPlay(),money:30,lifetime:0,orderCounters:1,lightMode:null,journey:migrateJourney(),autoDrone:migrateAutoDrone(),pickupWindow:migrateWindow(),atm:migrateAtm(),atmEarned:0,builds:migrateBuilds(),flagship:0,flagshipSeen:false,city:migrateCity(),citySeen:[],productMenu:migrateMenu(),sound:true,music:true,haptics:true,empire:migrateProgression(),popup:migratePopup(),idStaff:0,curingLevel:0,durationLevel:0,kioskSpeedLevel:0,onlineBonusLevel:0,comfortLevel:0,offlineLevel:0,spenderClock:180,shopEvents:0,rushTime:0,deals:migrateDeals(),crosses:{done:[],active:null},achievements:[],reminders:false,reminderOffered:false,perks:{points:0,levels:{}},run:freshRun(),trainerClock:0,scannerLevel:0,webLevel:0,trafficLevel:0,pickupLevel:0,readyLevel:0,strains:[1,0,0,0],activeStrain:0,menuStrains:[0],lines:[0,0,0,0,0,0],doorBuilt:false,shopOpen:false,stock:[0,0,0,0,0],staff:[0,0,0,0,0,0],abilities:migrateAbilities(),sold:0,kiosk:false,secondKiosk:false,thirdKiosk:false,lounge:0,loungeStaff:0,loungeLift:false,loungeSessions:0,loungeEarned:0,queueLevel:0,storageLevel:0,onlineCompleted:0,onlineRequests:0,hints:{web:false,storage:false,queue:false},multiplier:1,globalLevel:0,contract:0,guideGrant:0,lastSeen:Date.now(),theme:'dispensary',gameSpeed:1,strainTrend:strains.migrateTrend(null,4),vipBuzz:0,seedBatchLevel:0,growBatchLevel:0,harvestBatchLevel:0,packSpeedLevel:0,serviceLevel:0,signLevel:0,loyaltyLevel:0,basketLevel:0,terpeneLevel:0,breedingLevel:0,displayLevel:0,trendLevel:0,fleetLevel:0,cargoLevel:0,repeatLevel:0}}
   function readSave(){
     for(var key of ['shift-save','shift-save-backup']){
       try{var raw=localStorage.getItem(key);if(!raw)continue;var value=JSON.parse(raw);if(value&&typeof value==='object'&&!Array.isArray(value))return value}catch(e){}
@@ -111,7 +112,7 @@ if(/[?&]ui=kit(&|$)/.test(location.search))mountUiKit();
     next.strains=STRAINS.map(function(_,i){return Math.floor(finite(old.strains&&old.strains[i],i===0?1:0,i===0?1:0,strains.STRAIN_MAX))});
     next.activeStrain=Math.floor(finite(old.activeStrain,0,0,STRAINS.length-1));if(!next.strains[next.activeStrain])next.activeStrain=0;
     next.menuStrains=STRAINS.map(function(_,i){return i}).filter(function(i){return next.strains[i]>0&&(!Array.isArray(old.menuStrains)||old.menuStrains.indexOf(i)>=0)});if(!next.menuStrains.length)next.menuStrains=[0];next.strainTrend=strains.migrateTrend(old.strainTrend,STRAINS.length);next.vipBuzz=finite(old.vipBuzz,0,0,strains.VIP_BUZZ_SECONDS);
-    next.journey=migrateJourney(old.journey);next.orderCounters=migrateOrderCounters(old.orderCounters);
+    next.journey=migrateJourney(old.journey);next.firstShift=migrateFirstShift(old.firstShift,old.shopOpen===true);next.orderCounters=migrateOrderCounters(old.orderCounters);
     next.money=finite(old.money,30,0,BIG)+researchRefund;
     next.lifetime=finite(old.lifetime,0,0,BIG);
     next.sold=Math.floor(finite(old.sold,0,0,Number.MAX_SAFE_INTEGER));
@@ -3258,7 +3259,7 @@ var CUSTOMER_MODELS=['beanie-character','colorful-jacket','gray-blazer','plaid-s
     var frameInterval=playSpeed()===0?250:easy?1000/30:1000/60;
     if(!render.invalidated&&render.drawnAt!==undefined&&wallNow-render.drawnAt<frameInterval-1){requestAnimationFrame(render);return}
     render.drawnAt=wallNow;render.invalidated=false;render.frames=(render.frames||0)+1;
-    var wallDelta=Math.min(.1,Math.max(0,(wallNow-(render.last===undefined?wallNow:render.last))/1000)),frameDelta=wallDelta*playSpeed();tickManager(wallDelta);tickRestock(wallDelta);
+    var wallDelta=Math.min(.1,Math.max(0,(wallNow-(render.last===undefined?wallNow:render.last))/1000)),frameDelta=wallDelta*playSpeed();tickManager(wallDelta);tickRestock(wallDelta);tickShift(wallDelta);
     render.last=wallNow;
     // A freshly built station rises out of its site on wall time, so the reveal plays at the same pace at every game speed.
     if(introAt){var introT=(performance.now()-introAt)/1000;if(introT>.85)$('world').classList.remove('building');if(introT>INTRO_END)introAt=0;render.invalidated=true}
@@ -3457,6 +3458,32 @@ var CUSTOMER_MODELS=['beanie-character','colorful-jacket','gray-blazer','plaid-s
   // the start guide, and its clock stands still while its card is open. `?restock` keeps the chip up for testing.
   var RESTOCK_PREVIEW=/[?&]restock\b/.test(location.search),restockUI=null,BOX='<svg class="chip-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8 12 3.5 20.5 8v8.5L12 21l-8.5-4.5zM3.5 8l8.5 4.5L20.5 8M12 12.5V21"/></svg>';
   restockPill.onclick=function(){if(restockUI){restockUI.open();haptic('select')}};restockPill.title='Delivery · stock the shelves';
+  // The first shift (first-shift.js): a new shop's first minutes are authored. Its clock runs on played time like the
+  // delivery's; a cue sends the first big spender in at once and brings the first delivery forward, and when the shift
+  // is over a card adds it up. The card waits for any open dialog to close first.
+  var shiftCard=null,SHIFT_PREVIEW=/[?&]firstshift\b/.test(location.search);
+  function tickShift(dt){var fs=state.firstShift;if(fs.done||shiftCard||!state.shopOpen||state.empire.activeStore||snapStill||document.hidden||document.body.classList.contains('guide-open'))return;
+    tickFirstShift(fs,state.gameSpeed>0?dt:0).forEach(function(cue){
+      if(cue==='spender')state.spenderClock=0;
+      else if(cue==='delivery'&&!state.restock.done&&!(state.restock.left>0))state.restock.next=Math.min(state.restock.next,.01)});
+    if(recapDue(fs,welcomeReady(state.store.spin))&&!document.querySelector('.modal-wrap:not([hidden]),.return-overlay:not([hidden]),.restock-wrap:not([hidden]),.moment-overlay:not([hidden])'))showShiftCard()}
+  // "First shift done": bags sold and cash earned since the doors opened, and a boost to keep (once per install).
+  function showShiftCard(){if(shiftCard)return;var fs=state.firstShift,totals=recapTotals(fs,state.lifetime,state.sold),gift=!state.store.shiftGift;
+    var tile=function(icon,value,label){return '<li><img src="icons/3d/'+icon+'.png" alt="" draggable="false" decoding="async"><b>'+value+'</b><span>'+label+'</span></li>'};
+    var overlay=document.createElement('div');overlay.className='return-overlay day-one';shiftCard=overlay;
+    overlay.innerHTML='<div class="return-card shift-card" role="dialog" aria-modal="true" aria-labelledby="shiftRecapTitle"><div class="return-medal" aria-hidden="true"><span class="return-rays"></span><span class="return-coin"><svg viewBox="0 0 24 24"><path d="M12 3.2l2.6 5.5 6 .8-4.4 4.1 1.1 6L12 16.7 6.7 19.6l1.1-6L3.4 9.5l6-.8z"/></svg></span></div><p class="return-kicker">Day one</p><h2 id="shiftRecapTitle">'+tieLast('First shift done.')+'</h2>'+
+      '<ul class="shift-tiles">'+tile('goal-bag',countText(totals.bags),totals.bags===1?'Bag sold':'Bags sold')+tile('goal-coin',fmt(totals.cash),'Earned')+(gift?tile('research-boost','+'+FIRST_SHIFT.gift,'2× for 2 h'):'')+'</ul>'+
+      '<button type="button" class="shift-collect">'+(gift?'Collect my boost':'Keep going')+'</button></div>';
+    // Hidden before it is removed: dialog-focus.js gives the app back when a dialog's `hidden` flips, not when it leaves.
+    var close=function(){if(!shiftCard)return;shiftCard=null;overlay.hidden=true;setTimeout(function(){overlay.remove()},0);fs.done=true;
+      if(gift&&!state.store.shiftGift){state.store.shiftGift=true;state.store.tokens+=FIRST_SHIFT.gift;notify(tieLast('BOOST SAVED · find it in the store'),'upgrade')}
+      telemetry.once('first_shift_done',{seconds:Math.round(fs.t),spender:fs.spender,delivery:fs.delivery,spin:fs.spin||'none'});haptic('firm');save();renderUI();if(storeUI)storeUI.render();firstShiftClosed()};
+    overlay.querySelector('.shift-collect').onclick=close;
+    document.body.append(overlay);manageDialog(overlay,close);playSound('fanfare',state.sound);haptic('firm');upgradeFx.pop();overlay.querySelector('.shift-collect').focus({preventScroll:true})}
+  // What follows the card's close; the session's high point (later moments hang here).
+  function firstShiftClosed(){}
+  // For screenshots and tests: show the card with given totals.
+  if(snapStill||SHIFT_PREVIEW)window.__canopyFirstShift=function(o){o=o||{};var fs=state.firstShift=freshFirstShift();fs.t=FIRST_SHIFT.ends;fs.from=state.lifetime-(o.cash===undefined?18400:o.cash);fs.sold=state.sold-(o.bags===undefined?64:o.bags);if(o.gifted)state.store.shiftGift=true;else state.store.shiftGift=false;showShiftCard();return true};
   function tickRestock(dt){if(!restockUI||!state.shopOpen||state.empire.activeStore||!state.manager.met||snapStill||document.hidden||document.body.classList.contains('guide-open'))return;
     var ev=tickDelivery(state.restock,state.gameSpeed>0?dt:0,restockUI.isOpen);if(!ev)return;
     if(ev==='here'){haptic('light');playSound('tap',state.sound);if(!state.restock.told){state.restock.told=true;notify(tieLast('A delivery is here. Tap its chip to stock the shelves.'),'info')}}
@@ -3471,7 +3498,7 @@ var CUSTOMER_MODELS=['beanie-character','colorful-jacket','gray-blazer','plaid-s
   // A floor call whose station is off the map strip shows here instead of over the station (updateCallTag).
   callPill.onclick=function(){var c=managerCalls.call;if(!c)return;managerGo(c.station);haptic('select');render.invalidated=true};
   function spenderInShop(){for(var i=0;i<customers.length;i++){var c=customers[i];if(c.bigSpender&&!c.tapped&&c.phase!=='leaving'&&c.phase!=='lounge')return c}return null}
-  spenderTag.onclick=function(){var c=spenderInShop();if(!c)return;c.tapped=true;spenderTag.hidden=true;recordEvent(state.empire,'spender',1);
+  spenderTag.onclick=function(){var c=spenderInShop();if(!c)return;c.tapped=true;spenderTag.hidden=true;state.firstShift.spender=true;recordEvent(state.empire,'spender',1);
     var kind=c.shopEvent||'spender',reward=eventReward(kind,incomeRate(),rushLength(state.perks));
     if(reward.rush)state.rushTime=Math.max(state.rushTime,reward.rush);if(reward.cash)add(reward.cash);if(reward.reputation)state.empire.reputation=Math.min(1000,state.empire.reputation+reward.reputation);if(reward.buzz)state.vipBuzz=Math.max(state.vipBuzz||0,reward.buzz);
     notify(eventToast(kind,reward,fmt),'upgrade');telemetry.send('shop_event',{kind:kind});save();renderUI()};
@@ -3506,7 +3533,7 @@ var CUSTOMER_MODELS=['beanie-character','colorful-jacket','gray-blazer','plaid-s
       // A tap opens the store, where the ad adds 30 minutes; the chip says so while an ad can still play today.
       var plus=ads.available&&adsLeft(state.store,dayNumber(Date.now()))>0;storePill.classList.toggle('has-plus',plus);var say='2× earnings, '+boostClock(storeLeft)+' left'+(plus?'. Open the store to add 30 minutes':'. Open the store');if(storePill.getAttribute('aria-label')!==say)storePill.setAttribute('aria-label',say)}
     // A free spin waiting shows as a chip once the shop is open (not during the first minute's guide).
-    var spinReady=state.shopOpen&&!branch&&freeReady(state.store.spin,Date.now());spinPill.hidden=!spinReady;if(spinReady)chipText(spinPill,'Free spin','');
+    var spinReady=state.shopOpen&&!branch&&freeReady(state.store.spin,Date.now());spinPill.hidden=!spinReady;if(spinReady)chipText(spinPill,welcomeReady(state.store.spin)?'Welcome spin':'Free spin','');
     var delivery=(RESTOCK_PREVIEW||state.restock.left>0)&&state.shopOpen&&!branch;restockPill.hidden=!delivery;
     if(delivery){if(restockPill.dataset.label!=='Delivery'){restockPill.dataset.label='Delivery';restockPill.innerHTML=BOX+'<span class="chip-name">Delivery</span><span class="chip-time"></span>'}
       var waits=state.restock.left>0?clock(state.restock.left*1000):'',time=restockPill.querySelector('.chip-time');if(time.textContent!==waits)time.textContent=waits;
@@ -4571,7 +4598,7 @@ var CUSTOMER_MODELS=['beanie-character','colorful-jacket','gray-blazer','plaid-s
   function openShop(){
     if(state.shopOpen)return false;
     if(!state.doorBuilt)buildStation('door');LINES.forEach(function(_,i){if(!state.lines[i])buildStation(i)});
-    state.shopOpen=true;arrival=arrivalInterval();telemetry.once('shop_opened');celebrateOpening();haptic('firm');
+    state.shopOpen=true;startFirstShift(state.firstShift,state.lifetime,state.sold);arrival=arrivalInterval();telemetry.once('shop_opened');celebrateOpening();haptic('firm');
     notify('OPEN FOR BUSINESS');paintThumbnails();updateMarkers.key=null;renderUI();save();return true;
   }
   // Skipping or escaping the intro still leaves a working shop behind.
@@ -4693,7 +4720,8 @@ var CUSTOMER_MODELS=['beanie-character','colorful-jacket','gray-blazer','plaid-s
   function offerReminders(){if(!reminders.available||state.reminders||state.reminderOffered)return;state.reminderOffered=true;save();
     var overlay=document.createElement('div');overlay.className='return-overlay reminder-offer';
     overlay.innerHTML='<div class="return-card reminder-card" role="dialog" aria-modal="true" aria-labelledby="reminderOfferTitle"><div class="return-medal" aria-hidden="true"><span class="return-rays"></span><span class="return-coin"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></span></div><p class="return-kicker">Reminders</p><h2 id="reminderOfferTitle">'+tieLast('Know when your safe is full')+'</h2><button type="button" class="reminder-yes">Remind me</button><button type="button" class="reminder-no">Not now</button></div>';
-    var close=function(){overlay.remove()};
+    // Hidden first, so dialog-focus.js hands the app back (it watches `hidden`; a card only removed left the app inert).
+    var close=function(){overlay.hidden=true;setTimeout(function(){overlay.remove()},0)};
     overlay.querySelector('.reminder-no').onclick=close;
     overlay.querySelector('.reminder-yes').onclick=function(){close();reminders.enable().then(function(ok){state.reminders=ok;save();if(remindersButton)remindersButton.textContent=ok?'Reminders on':'Reminders off';notify(ok?'REMINDERS ON':'NOTIFICATIONS ARE OFF IN IOS SETTINGS')})};
     document.body.append(overlay);manageDialog(overlay,close);overlay.querySelector('.reminder-yes').focus({preventScroll:true})}
@@ -4980,12 +5008,12 @@ var CUSTOMER_MODELS=['beanie-character','colorful-jacket','gray-blazer','plaid-s
     if(p.coffee){var crews=dealCrews();
       if(crews.length)crews.forEach(function(i){state.abilities.active[i]=ABILITY_SECONDS;state.abilities.recharge[i]=ABILITY_RECHARGE});else{cash=Math.max(50,Math.round(incomeRate()*600));label='10 min of sales'}}
     if(cash){add(cash,true);label+=' · +'+fmt(cash)}
-    telemetry.send('spin',{prize:p.id});notify('LUCKY SPIN · '+label.toUpperCase(),'upgrade');upgradeFx.pop();return label}
+    if(!state.firstShift.spin)state.firstShift.spin=p.id;telemetry.send('spin',{prize:p.id});notify('LUCKY SPIN · '+label.toUpperCase(),'upgrade');upgradeFx.pop();return label}
   spinUI=mountSpin({getState:function(){return state},ads:ads,format:fmt,incomeRate:incomeRate,pay:spinPay,changed:function(){save();renderUI();if(storeUI)storeUI.render()},notify:notify,haptic:haptic,sound:function(k){playSound(k,state.sound)}});
   // Stock the shelves pays seconds of income by stars, like a floor call, counts toward the manager's level like one,
   // and each delivery done deals a bigger rack (restock-belt.js BELT_STAGES).
   restockUI=mountBelt({income:incomeRate,format:fmt,done:function(){return state.restock.done},haptic:haptic,sound:function(k){playSound(k==='miss'?'denied':k,state.sound)},
-    pay:function(amount,stars){var before=managerLv();deliveryDone(state.restock);state.manager.xp++;add(amount,true);telemetry.send('restock',{stars:stars,done:state.restock.done});
+    pay:function(amount,stars){var before=managerLv();deliveryDone(state.restock);if(!state.firstShift.delivery)state.firstShift.delivery=Math.max(1,stars||1);state.manager.xp++;add(amount,true);telemetry.send('restock',{stars:stars,done:state.restock.done});
       notify(tieLast('SHELVES STOCKED · +'+fmt(amount)),'upgrade');upgradeFx.pop();var now=managerLv();if(now>before)notify(tieLast('MANAGER LV '+now+' · Hands-on '+handsOnAt(now)+'×, calls pay more'),'upgrade');save();renderUI()}});
   // For screenshots and tests: open it at a stage and jump it along (restock-belt-ui.js debug).
   window.__canopyRestock=function(options){options=options||{};restockUI.open(options);return restockUI.debug(options)};
@@ -5541,7 +5569,7 @@ var CUSTOMER_MODELS=['beanie-character','colorful-jacket','gray-blazer','plaid-s
     for(var k=1;k<=start.strains&&k<state.strains.length;k++){if(!state.strains[k])state.strains[k]=1;if(state.menuStrains.indexOf(k)<0)state.menuStrains.push(k)}
     if(start.drone&&(!state.autoDrone.owned||(start.drone>1&&!state.autoDrone.bulk))){state.pickupWindow.owned=true;state.autoDrone={owned:true,enabled:true,remaining:0,bulk:start.drone>1,mode:start.drone>1?'bulk':'single'}}
     state.lounge=Math.max(state.lounge,start.lounge);state.empire.stake=perkLevel(state.perks,'stake')}
-  function resetRun(rank,sound,carry){if(rank>0)telemetry.send('prestige',{rank:rank});var keptDeals=state.deals,keptStore=state.store,haptics=state.haptics!==false,keptMusic=state.music!==false,keptReminders=[state.reminders,state.reminderOffered],keptManager=state.manager,keptRestock=state.restock;state=fresh();state.restock=migrateRestock({done:keptRestock.done,told:keptRestock.told});state.manager=migrateManager({met:keptManager.met,xp:keptManager.xp,called:keptManager.called,avatar:keptManager.avatar});managerCalls=createCalls();managerPaid=null;managerWalker=null;state.deals=keptDeals||state.deals;state.store=keptStore;state.haptics=haptics;state.music=keptMusic;state.reminders=keptReminders[0]===true;state.reminderOffered=keptReminders[1]===true;moment=null;if(shopPlayUI)shopPlayUI.reset();state.empire.prestige=rank;state.sound=sound;if(carry){state.empire.shares=carry.shares;state.empire.lifetimeAll=carry.lifetimeAll;state.empire.franchise=carry.franchise||0;if(carry.contracts){state.empire.contracts.bank=carry.contracts.bank;state.empire.contracts.done=carry.contracts.done;state.empire.contracts.round=carry.contracts.round}state.empire.badges=carry.badges.slice();if(carry.stars)state.empire.stars=carry.stars.slice();state.crosses=carry.crosses;state.achievements=(carry.achievements||[]).slice();state.perks=carry.perks;var start=perkStart(state.perks);state.money+=start.money;state.startLine=start.line;applyStart(start);
+  function resetRun(rank,sound,carry){if(rank>0)telemetry.send('prestige',{rank:rank});var keptDeals=state.deals,keptStore=state.store,haptics=state.haptics!==false,keptMusic=state.music!==false,keptReminders=[state.reminders,state.reminderOffered],keptManager=state.manager,keptRestock=state.restock,state=fresh();if(rank>0||carry)state.firstShift.done=true;state.restock=migrateRestock({done:keptRestock.done,told:keptRestock.told});state.manager=migrateManager({met:keptManager.met,xp:keptManager.xp,called:keptManager.called,avatar:keptManager.avatar});managerCalls=createCalls();managerPaid=null;managerWalker=null;state.deals=keptDeals||state.deals;state.store=keptStore;state.haptics=haptics;state.music=keptMusic;state.reminders=keptReminders[0]===true;state.reminderOffered=keptReminders[1]===true;moment=null;if(shopPlayUI)shopPlayUI.reset();state.empire.prestige=rank;state.sound=sound;if(carry){state.empire.shares=carry.shares;state.empire.lifetimeAll=carry.lifetimeAll;state.empire.franchise=carry.franchise||0;if(carry.contracts){state.empire.contracts.bank=carry.contracts.bank;state.empire.contracts.done=carry.contracts.done;state.empire.contracts.round=carry.contracts.round}state.empire.badges=carry.badges.slice();if(carry.stars)state.empire.stars=carry.stars.slice();state.crosses=carry.crosses;state.achievements=(carry.achievements||[]).slice();state.perks=carry.perks;var start=perkStart(state.perks);state.money+=start.money;state.startLine=start.line;applyStart(start);
       // A reopen keeps your place on the daily track, a running contract boost and the season ladder (claims included).
       if(carry.daily)state.empire.daily={day:carry.daily.day,streak:carry.daily.streak};if(carry.contracts)state.empire.contracts.boost=carry.contracts.boost||0;
       if(carry.season)state.empire.season=carrySeason(carry.season,carry.counters);
