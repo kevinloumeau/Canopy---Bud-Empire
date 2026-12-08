@@ -275,3 +275,61 @@
 .belt-how .how-same .how-crate{display:flex;justify-content:center;align-items:flex-start;padding-top:10px;animation:belt-bob 1.4s ease-in-out infinite}
 @keyframes belt-roll{0%{transform:translateX(-7px)}50%{transform:translateX(7px)}100%{transform:translateX(-7px)}}
 @media(prefers-reduced-motion:reduce){.belt-how *,.restock-stage.belt .shelf-unit .shelf-tray,.restock-stage.belt .shelf-tray.is-hit,.restock-wrap.is-won .restock-star svg{animation:none!important}.belt-fx{display:none}}
+
+/* Round of refinements from Kevin's notes (2026-12-07): natural honey oak with softer edges, a panelled green wall with
+   light falling from above, bigger products, a taller conveyor, a labelled counter, dimensional gold stars, a larger
+   reward, a deeper modal, a clean illustrated tutorial, and richer feedback. A premium little shop, not a busier one. */
+#beltModal{background:#030d08d1}
+#beltModal .restock{border-color:#e4f9e14d;background:linear-gradient(160deg,#e9f7e31f,#153e2200 38%),linear-gradient(180deg,#17442d,#103422);box-shadow:inset 0 1px 0 #f3ffe566,inset 0 0 0 1px #ffffff0f,inset 0 -2px 0 #0000004d,0 0 0 1px #06180c,0 26px 60px #000000b3,0 6px 16px #00000080}
+#beltModal .restock-meter{gap:20px;padding:2px 0}
+#beltModal .restock-star svg{width:30px;height:30px;fill:url(#beltGold);stroke:#b07d1e;stroke-width:1.1;stroke-linejoin:round;paint-order:stroke;filter:drop-shadow(0 2px 0 #8a5f14) drop-shadow(0 4px 4px #06180c99)}
+#beltModal .restock-star.is-lost svg{fill:#0b2417;stroke:#ffffff26;filter:none;transform:scale(.9)}
+#beltModal.is-won .restock-star svg{width:38px;height:38px;margin:-4px 0}
+#beltModal.is-won .restock-star:not(.is-lost) svg{filter:drop-shadow(0 2px 0 #8a5f14) drop-shadow(0 0 8px #edc45dcc)}
+#beltModal .restock-pay{gap:10px;min-height:54px}#beltModal .restock-collect{min-height:54px}
+#beltModal .restock-pay img{width:34px;height:34px}
+#beltModal .restock-pay b{font-size:23px;font-weight:800}
+.restock-stage.shelf.belt{background:
+  radial-gradient(120% 70% at 50% -8%,#ffffff38,#fff0 60%),
+  linear-gradient(180deg,#0000 calc(100% - 66px),#f5e8ca calc(100% - 66px),#e2cfa2 calc(100% - 59px),#0000 calc(100% - 59px)),
+  repeating-linear-gradient(45deg,#0000 0 9px,#7a5a3430 9px 10px) 0 100%/20px 59px repeat-x,
+  repeating-linear-gradient(-45deg,#0000 0 9px,#ffffff2e 9px 10px) 10px 100%/20px 59px repeat-x,
+  linear-gradient(180deg,#0000 calc(100% - 59px),#dcbd8a calc(100% - 59px),#c9a56e),
+  repeating-linear-gradient(90deg,#ffffff14 0 1px,#0000 1px 6px,#0000 50px,#00000038 50px 52px,#ffffff1f 52px 53px,#0000 53px 56px),
+  linear-gradient(180deg,#34775a,#235a41 55%,#1b4a35)}
+.restock-stage.belt .shelf-unit{padding:14px 9px 10px;border-radius:12px 12px 6px 6px;background:linear-gradient(90deg,#d2b07a,#e6cb98 14%,#dcbd88 50%,#e6cb98 86%,#d2b07a);box-shadow:inset 0 10px 0 #2c664b,inset 0 11px 0 #1b4a35,inset 0 0 0 1.5px #b8975f,inset 0 -5px 0 #c9a56e,0 10px 18px #06180c80}
+.restock-stage.belt.is-done .shelf-unit{box-shadow:inset 0 10px 0 #2c664b,inset 0 11px 0 #1b4a35,inset 0 0 0 1.5px #b8975f,inset 0 -5px 0 #c9a56e,0 0 0 3px #edc45d,0 0 34px 10px #edc45d99}
+.restock-stage.belt .shelf-tray{padding:16px 6px 7px;border-radius:9px;background:linear-gradient(180deg,#5b4527,#7d6238 55%,#93764a);box-shadow:inset 0 0 0 1.5px #c2a068,inset 0 14px 12px -5px #20150799,inset 5px 0 6px -4px #20150766,inset -5px 0 6px -4px #20150766,inset 0 -4px 0 #f1dcae,0 1px 0 #f5e4bc}
+.restock-stage.belt .shelf-tray::after{background:linear-gradient(180deg,#cfae76,#e6cc98 55%,#f0dbad)}
+.restock-stage.belt .shelf-tray.is-full{box-shadow:inset 0 0 0 1.5px #edc45d,inset 0 14px 12px -5px #20150799,inset 0 -4px 0 #f1dcae,0 0 0 1.5px #edc45d,0 0 12px 2px #edc45d66}
+.restock-stage.belt .shelf-slots i{aspect-ratio:1/.68}
+.restock-stage.belt .shelf-slots img{left:-4%;width:108%;bottom:7%}
+.restock-stage.belt .shelf-slots i.is-back img{left:8%;width:84%;bottom:-10%}
+/* A full shelf: one golden glint runs round its frame, twice. */
+@property --belt-a{syntax:'<angle>';inherits:false;initial-value:0deg}
+.restock-stage.belt .shelf-tray.is-full::before{content:'';display:block;position:absolute;z-index:3;inset:-3px;width:auto;height:auto;margin:0;left:-3px;bottom:-3px;border-radius:11px;padding:3px;background:conic-gradient(from var(--belt-a),#0000 0 80%,#fff6cf 90%,#edc45d 96%,#0000 100%);box-shadow:none;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:belt-glint 1.1s linear 2 forwards;pointer-events:none}
+@keyframes belt-glint{0%{--belt-a:0deg;opacity:1}95%{opacity:1}100%{--belt-a:360deg;opacity:0}}
+/* A wrong shelf: a muted red wash and a shake. */
+.restock-stage.belt .shelf-tray.is-wrong{animation:belt-wrong .36s ease;box-shadow:inset 0 0 0 1.5px #b8574a,inset 0 0 0 99px #b8574a66}
+@keyframes belt-wrong{0%,100%{transform:none}20%{transform:translateX(-4px)}45%{transform:translateX(4px)}70%{transform:translateX(-2px)}}
+/* The conveyor: a deeper bed, so things stand on something. Items hop as they come on, and jump to their shelf. */
+.restock-stage.belt .rush-belt{height:98px;margin:4px 0 10px}
+.restock-stage.belt .rush-track{left:34px;height:32px;border-radius:14px;background:linear-gradient(180deg,#2f3d35,#1b2620);box-shadow:inset 0 5px 0 #ffffff24,inset 0 -6px 0 #00000066,0 0 0 2.5px #b4bfb8,0 0 0 4.5px #6f7b74,0 10px 0 -1px #39463f,0 16px 10px #06180c66}
+.restock-stage.belt .rush-belt::after{left:42px;bottom:-12px}
+.restock-stage.belt .rush-item{width:68px;height:68px}
+.restock-stage.belt .rush-item.is-new img{animation:belt-enter .42s cubic-bezier(.3,1.5,.5,1)}
+.restock-stage.belt .rush-item.is-in{transition:transform .34s cubic-bezier(.3,1.25,.6,1),opacity .16s ease .22s}
+@keyframes belt-enter{0%{transform:translateY(-14px) scale(.7);opacity:0}60%{transform:translateY(3px) scale(1.06,.94);opacity:1}100%{transform:none}}
+.restock-stage.belt .rush-chute{display:grid;gap:3px;place-content:center;justify-items:center;width:66px;height:70px;bottom:-11px}
+.restock-stage.belt .rush-chute small{font-size:8.5px;line-height:1;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#d7ecc0}
+.restock-stage.belt .rush-chute b{min-width:44px;font-size:17px;padding:5px 2px}
+/* The tutorial: its own clean panel (no dimmed game behind it), the three cards doing the showing. */
+.belt-how{gap:10px;background:radial-gradient(120% 60% at 50% 0,#ffffff24,#fff0 60%),repeating-linear-gradient(90deg,#0000 0 50px,#00000030 50px 52px,#ffffff14 52px 53px,#0000 53px 56px),linear-gradient(180deg,#2f6f53,#1b4a35)}
+.belt-how li{min-height:62px;box-shadow:inset 0 1px 0 #fff,0 3px 0 #c9b88f,0 8px 14px #06180c66}
+@media(prefers-reduced-motion:reduce){.restock-stage.belt .shelf-tray.is-full::before,.restock-stage.belt .rush-item.is-new img{animation:none;opacity:0}.restock-stage.belt .rush-item.is-new img{opacity:1}}
+
+/* Every place on a shelf floor is marked with a soft oval, the back row smaller and further up, so it is plain from
+   the start that a shelf takes two rows (Kevin: "not super clear you can have two rows until you try to tap"). These
+   are plain place marks, not pictures of products. */
+.restock-stage.belt .shelf-slots i:not(.is-in)::before{content:'';position:absolute;left:20%;right:20%;bottom:5%;height:24%;border-radius:50%;background:#8a6b3f47;box-shadow:inset 0 1px 1px #4a351866,0 1px 0 #fff3d480}
+.restock-stage.belt .shelf-slots i.is-back:not(.is-in)::before{left:25%;right:25%;bottom:-12%;height:19%}

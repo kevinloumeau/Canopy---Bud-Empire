@@ -53,7 +53,8 @@ test('a bin holds one product, takes what fits, and can be sent back',()=>{
   assert.equal(shelfPour(deal,state,1,0),-1);assert.equal(state.left[1],deal.baskets[1].count);
   assert.equal(shelfBack(deal,state,0),moved);assert.equal(state.left[0],total);assert.equal(state.kind[0],-1);assert.ok(!shelfDone(deal,state));
   const t=shelfTimes(5);assert.deepEqual([0,t.three,t.three+.1,t.two,t.two+.1,999].map(e=>shelfStars(e,5)),[3,3,2,2,1,1]);});
-import {BELT_STAGES,BELT_PLACES,beltPlan,beltStart,beltFits,beltPlace} from '../src/restock-belt.js';
+import {BELT_STAGES,BELT_PLACES,beltPlan,beltStart,beltFits,beltPlace,beltStars} from '../src/restock-belt.js';
+test('belt stars: any miss costs a star',()=>{assert.deepEqual([0,1,2,3,9].map(beltStars),[3,2,2,1,1]);});
 test('a belt delivery fits the rack: every product has a bin and no bin overflows',()=>{
   BELT_STAGES.forEach((stage,s)=>{assert.ok(stage.kinds<=stage.bins&&stage.bins%2===0);for(let n=0;n<200;n++){const plan=beltPlan(stage,seeded(s*555+n+1)),state=beltStart(plan),end=rushLength(plan);
     assert.equal(new Set(plan.items.map(it=>it.kind)).size,stage.kinds);assert.ok(end>14&&end<36,'stage '+s+' lasts '+end.toFixed(1));

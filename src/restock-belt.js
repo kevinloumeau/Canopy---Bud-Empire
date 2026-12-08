@@ -33,3 +33,6 @@ export function beltStart(plan){return {kind:Array.from({length:plan.stage.bins}
 export function beltFits(plan,state,i,bin){const kind=plan.items[i].kind,own=state.kind.indexOf(kind);return own>=0?bin===own:state.kind[bin]===-1;}
 // Sends item `i` to `bin`. True when it went in; false is a miss and the rack is unchanged.
 export function beltPlace(plan,state,i,bin){if(!beltFits(plan,state,i,bin))return false;state.kind[bin]=plan.items[i].kind;state.fill[bin]++;return true;}
+// Stars are the misses you can still afford (Kevin's notes, 2026-12-07: one miss must not show three stars):
+// none keeps all three, one or two keeps two, three or more leaves one.
+export function beltStars(misses){return misses<1?3:misses<3?2:1;}
