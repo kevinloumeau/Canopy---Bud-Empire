@@ -59,13 +59,14 @@ export function mountBelt({income,format,pay,done=()=>0,haptic=()=>{},sound=()=>
   function begin(){how.hidden=true;shell.wrap.classList.remove('is-intro');game.started=true;game.t0=clock();shell.foot('pay');}
   function start(){if(!game||game.started)return;begin();sound('start');haptic('select');if(!shell.still())frame=requestAnimationFrame(tick);}
   const lead=()=>game.items.findIndex(it=>it.state==='belt');
-  // One frame: every item to its place on the belt, the shelves' invitation, the counter.
+  // One frame: every item to its place on the belt (small enough to fit the tunnel as it comes out, full size a
+  // little way along), the shelves' invitation, the counter.
   function draw(){if(!game)return;const g=span(),t=game.t,front=lead();
     game.items.forEach((it,i)=>{if(it.state==='done'||it.state==='held')return;const p=itemAt(game.plan,i,t);
       if(p<0)return;
       if(p>=1&&game.started&&!game.finished){settle(i,-1);return;}
       if(it.state==='wait'){it.state='belt';it.el.hidden=false;}
-      const size=it.el.offsetWidth;it.el.style.transform='translate('+(g.x0+(g.x1-g.x0)*p-size/2).toFixed(1)+'px,'+(g.y-size).toFixed(1)+'px)';
+      const size=it.el.offsetWidth;it.el.style.transform='translate('+(g.x0+(g.x1-g.x0)*p-size/2).toFixed(1)+'px,'+(g.y-size).toFixed(1)+'px)'+(p<.14?' scale('+(.7+.3*p/.14).toFixed(3)+')':'');
       it.el.classList.toggle('is-lead',i===front);});
     unit.classList.toggle('is-ready',front>=0&&game.started&&!game.finished);
     const count=String(game.plan.items.length-game.sorted-game.misses).padStart(3,'0');reels.forEach((el,k)=>{if(el.textContent!==count[k]){el.textContent=count[k];if(game.started&&!shell.still()){el.classList.remove('is-tick');void el.offsetWidth;el.classList.add('is-tick');}}});

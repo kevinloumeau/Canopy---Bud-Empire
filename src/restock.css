@@ -463,7 +463,7 @@
 .kit-counter b:nth-child(1){left:22.5%}.kit-counter b:nth-child(2){left:41.5%}.kit-counter b:nth-child(3){left:60.5%}
 .restock-stage.kit .rush-items{z-index:2}
 .restock-stage.kit .rush-item:not([hidden]){display:block}
-.restock-stage.kit .rush-item{width:58px;height:58px}
+.restock-stage.kit .rush-item{width:58px;height:58px;transform-origin:50% 100%}
 .restock-stage.kit .rush-item img{display:block;position:absolute;inset:0;filter:saturate(1.1) drop-shadow(0 4px 2px #0b0d0c99)}
 .restock-stage.kit .rush-item.is-lead::after{display:none}
 .restock-stage.kit .rush-item.is-lead img{transform:scale(1.1);transform-origin:50% 100%;transition:transform .2s ease}
