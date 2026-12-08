@@ -191,3 +191,24 @@
 .modal .settings-close{display:grid;place-items:center}
 .modal .settings-close svg{width:16px;height:16px}
 @media(prefers-reduced-motion:reduce){.modal .settings-icon{transition:none}}
+
+/* First shift done (first-shift.js): the welcome back card's medal with a star, a short title, then one tile per
+   number (its 3D icon, the figure, two words) and the one brass button. Two tiles when the boost was handed over before. */
+.day-one{position:fixed;inset:0;z-index:60;display:grid}
+.day-one[hidden]{display:none}
+.shift-card{display:flex;flex-direction:column;align-items:center}
+.shift-card .return-coin svg{fill:#5b4319;stroke:none}
+.shift-card h2{margin:6px 0 16px;font:500 26px/1.1 'Bricolage Grotesque',system-ui,sans-serif;letter-spacing:-.03em;color:var(--ui-ink);text-wrap:balance}
+.shift-tiles{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;width:100%;margin:0 0 16px;padding:0;list-style:none}
+.shift-tiles li{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;padding:10px 4px 12px;border-radius:18px;background:var(--ui-well);box-shadow:inset 0 0 0 1px var(--ui-edge);animation:shift-tile .5s cubic-bezier(.16,1,.3,1) both}
+.shift-tiles li:nth-child(2){animation-delay:.08s}
+.shift-tiles li:nth-child(3){animation-delay:.16s}
+.shift-tiles img{width:48px;height:48px;object-fit:contain;filter:drop-shadow(0 3px 4px #06180c8c);pointer-events:none}
+.shift-tiles b{font:600 20px/1.1 'Bricolage Grotesque',system-ui,sans-serif;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--ui-ink);white-space:nowrap}
+.shift-tiles span{font-size:12px;font-weight:600;color:var(--ui-soft);white-space:nowrap}
+.shift-card .shift-collect{width:100%;min-height:52px;border:0;border-radius:16px;background:linear-gradient(180deg,#ecd49e,var(--ui-brass));color:var(--ui-brass-ink);font:inherit;font-size:15px;font-weight:700;letter-spacing:-.01em;box-shadow:inset 0 1px 0 rgba(255,250,232,.7),0 6px 18px rgba(226,198,138,.22);cursor:pointer}
+.shift-card .shift-collect:active{transform:scale(.98)}
+.shift-card .shift-collect:focus-visible{outline:2px solid var(--ui-ink);outline-offset:2px}
+@keyframes shift-tile{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.shift-tiles li{animation:none}}
+@media(max-height:700px){.shift-card h2{font-size:22px;margin-bottom:12px}.shift-tiles img{width:40px;height:40px}.shift-tiles{margin-bottom:12px}}

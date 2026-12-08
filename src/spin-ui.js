@@ -3,7 +3,7 @@
 // Rules live in spin.js; main.js pays the prize through `pay`.
 import {manageDialog} from './dialog-focus.js';
 import {tieLast} from './no-lone-words.js';
-import {PRIZES,sliceAngles,landingTurn,rollPrize,takeSpin,freeReady,adSpinsLeft,nextFreeIn,spinClock,prizeById} from './spin.js';
+import {PRIZES,sliceAngles,landingTurn,nextPrize,welcomeReady,takeSpin,freeReady,adSpinsLeft,nextFreeIn,spinClock,prizeById} from './spin.js';
 import {adsLeft,countAd,dayNumber} from './store.js';
 
 const PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5Z"/></svg>';
@@ -51,8 +51,8 @@ export function mountSpin({getState,ads,format,incomeRate,pay,changed,notify,hap
   '</div>';
   document.body.append(wrap);
   const $=sel=>wrap.querySelector(sel),turn=$('.spin-turn');
-  let busy=false,angle=0,opener=null,result='';
-  function close(){if(busy)return;wrap.hidden=true;result='';if(opener&&opener.focus)opener.focus();}
+  let busy=false,angle=0,opener=null,result='',welcomed=false;
+  function close(){if(busy)return;wrap.hidden=true;result='';welcomed=false;if(opener&&opener.focus)opener.focus();}
   function open(){opener=document.activeElement;render();wrap.hidden=false;$('.store-close').focus();}
   $('#spinOddsLink').onclick=()=>{const list=$('#spinOdds'),open=list.hidden;list.hidden=!open;$('#spinOddsLink').setAttribute('aria-expanded',String(open));$('#spinOddsLink').textContent=open?'Hide odds':'Odds';};
   $('.store-close').onclick=close;wrap.addEventListener('click',e=>{if(e.target===wrap)close();});manageDialog(wrap,close);
@@ -63,20 +63,25 @@ export function mountSpin({getState,ads,format,incomeRate,pay,changed,notify,hap
     const ms=still()?0:3600;turn.style.transition=ms?'transform '+ms+'ms cubic-bezier(.12,.72,.16,1)':'none';turn.style.transform='rotate('+angle+'deg)';
     turn.querySelectorAll('.spin-icon').forEach(el=>{el.style.transition=turn.style.transition;el.style.transform='rotate('+(-angle)+'deg)';});
     setTimeout(()=>{busy=false;const got=pay(prize);spin().last=prize.id;result=got||prize.name;changed();haptic('firm');render();},ms+80);}
-  $('#spinFree').onclick=()=>{const t=now();if(busy||!takeSpin(spin(),t,'free'))return;play(rollPrize(random()));};
+  // The prize is settled before the spin is counted: the Welcome spin is the one taken while none has been.
+  $('#spinFree').onclick=()=>{const t=now(),first=welcomeReady(spin()),prize=nextPrize(spin(),random());if(busy||!takeSpin(spin(),t,'free'))return;welcomed=first;play(prize);};
   $('#spinAd').onclick=async()=>{const t=now(),day=dayNumber(t);if(busy||!ads.available||adSpinsLeft(spin(),day)<1||adsLeft(store(),day)<1)return;
     busy=true;render();const ok=await ads.show();busy=false;
-    if(ok&&countAd(store(),dayNumber(now()))&&takeSpin(spin(),now(),'ad',dayNumber(now())))play(rollPrize(random()));else render();};
+    const prize=nextPrize(spin(),random());
+    if(ok&&countAd(store(),dayNumber(now()))&&takeSpin(spin(),now(),'ad',dayNumber(now())))play(prize);else render();};
   function set(el,prop,value){if(el[prop]!==value)el[prop]=value;}
   function render(){if(wrap.hidden&&!busy)return;const s=spin(),t=now(),day=dayNumber(t),ready=freeReady(s,t);
     const adLeft=Math.min(adSpinsLeft(s,day),adsLeft(store(),day)),free=$('#spinFree'),ad=$('#spinAd');
-    set(free,'textContent',busy?'Spinning…':ready?(s.free>1?'Free spin · 2 ready':'Free spin'):'Next free spin in '+spinClock(nextFreeIn(s,t)));
+    // The title stays through the Welcome spin and its result; the button and note go back to the usual once it is taken.
+    const welcome=welcomeReady(s);
+    set($('#spinTitle'),'textContent',welcome||welcomed?'Welcome spin':'Lucky spin');
+    set(free,'textContent',busy?'Spinning…':ready?(welcome?'Spin for the jackpot':s.free>1?'Free spin · 2 ready':'Free spin'):'Next free spin in '+spinClock(nextFreeIn(s,t)));
     free.disabled=busy||!ready;free.classList.toggle('is-wait',!ready);
     ad.hidden=!ads.available;ad.disabled=busy||adLeft<1;
     set(ad.querySelector('span'),'textContent',adLeft<1?'No more ad spins today':(ads.free?'Free spin':'Spin with an ad'));
     set(ad.querySelector('small'),'textContent',adLeft<1?'':'· '+adLeft+' left today');
     set($('#spinResult'),'innerHTML',result?'You won <b>'+tieLast(result)+'</b>':'');
-    set($('#spinNote'),'textContent',ready?'One free spin every 8 hours. Spins can’t be bought.':'Free spins come every 8 hours. Spins can’t be bought.');}
+    set($('#spinNote'),'textContent',welcome?'Your first spin always lands the jackpot.':ready?'One free spin every 8 hours. Spins can’t be bought.':'Free spins come every 8 hours. Spins can’t be bought.');}
   setInterval(()=>{if(!wrap.hidden&&!busy)render();},1000);
   return {open,close,render};
 }

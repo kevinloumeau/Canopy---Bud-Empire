@@ -21,6 +21,12 @@ export const PRIZES=[
   {id:'jackpot',odds:1,slice:'4 h',name:'4 h jackpot',cash:240,icon:'goal-trophy'},
 ];
 export function prizeById(id){return PRIZES.find(p=>p.id===id)||null;}
+// The Welcome spin (first-shift.js): an install's very first spin says it lands the jackpot, and does. It is the one
+// spin that is not rolled, and the wheel's button and note say so before the tap.
+export const WELCOME_PRIZE='jackpot';
+export function welcomeReady(s){return !!s&&s.spins===0;}
+// The prize for the spin about to be taken: the jackpot on the Welcome spin, otherwise rolled by the odds from `r`.
+export function nextPrize(s,r){return welcomeReady(s)?prizeById(WELCOME_PRIZE):rollPrize(r);}
 const num=(v,lo,hi,d)=>Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):d;
 // A new player starts with one free spin ready.
 export function freshSpin(){return {free:1,nextAt:0,ad:{day:0,count:0},spins:0,last:null};}

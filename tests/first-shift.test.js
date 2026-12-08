@@ -1,0 +1,28 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {FIRST_SHIFT,freshFirstShift,migrateFirstShift,startFirstShift,tickFirstShift,beatsDone,recapDue,recapTotals} from '../src/first-shift.js';
+import {PRIZES,WELCOME_PRIZE,freshSpin,welcomeReady,nextPrize,takeSpin,rollPrize} from '../src/spin.js';
+import {freshStore,migrateStore} from '../src/store.js';
+const run=(s,seconds,step=.5)=>{const cues=[];for(let t=0;t<seconds;t+=step)cues.push(...tickFirstShift(s,step));return cues;};
+test('the first big spender comes at 45 s and the first delivery at 2:30, each once',()=>{const s=freshFirstShift();
+  assert.deepEqual(run(s,FIRST_SHIFT.spender-1),[]);assert.deepEqual(run(s,2),['spender']);
+  assert.deepEqual(run(s,FIRST_SHIFT.delivery-FIRST_SHIFT.spender),['delivery']);assert.deepEqual(run(s,600),[]);});
+test('the card comes after four minutes once every beat is done, or at eight minutes whatever happened',()=>{const s=freshFirstShift();
+  s.spender=true;s.delivery=3;s.spin='jackpot';run(s,FIRST_SHIFT.least-1);assert.equal(recapDue(s,false),false,'not before four minutes');
+  run(s,2);assert.equal(recapDue(s,false),true);
+  const slow=freshFirstShift();run(slow,FIRST_SHIFT.least+60);assert.equal(recapDue(slow,true),false,'beats still open');
+  run(slow,FIRST_SHIFT.ends);assert.equal(recapDue(slow,true),true,'eight minutes ends it');});
+test('an install that has spun before does not wait for a Welcome spin',()=>{const s=freshFirstShift();s.spender=true;s.delivery=1;
+  assert.equal(beatsDone(s,true),false);assert.equal(beatsDone(s,false),true);});
+test('a finished shift stays finished and stops its clock',()=>{const s=freshFirstShift();s.done=true;assert.deepEqual(run(s,900),[]);assert.equal(s.t,0);assert.equal(recapDue(s,false),false);});
+test('the totals count from the moment the doors opened',()=>{const s=freshFirstShift();startFirstShift(s,120,3);
+  assert.deepEqual(recapTotals(s,5120,45),{bags:42,cash:5000});run(s,10);startFirstShift(s,9999,99);assert.equal(s.from,120,'only set once');});
+test('older saves skip the first shift, new ones play it, bad data is cleaned',()=>{
+  assert.equal(migrateFirstShift(undefined,true).done,true);assert.equal(migrateFirstShift(undefined,false).done,false);
+  const m=migrateFirstShift({t:'x',from:-4,delivery:9,spin:7,cued:{spender:1},spender:'yes'},true);
+  assert.equal(m.t,0);assert.equal(m.from,0);assert.equal(m.delivery,3);assert.equal(m.spin,'');assert.equal(m.cued.spender,true);assert.equal(m.spender,false);assert.equal(m.done,false);});
+test('the Welcome spin is the first spin only, and it lands the jackpot whatever the roll',()=>{const s=freshSpin();
+  assert.equal(welcomeReady(s),true);for(const r of [0,.3,.99])assert.equal(nextPrize(s,r).id,WELCOME_PRIZE);
+  assert.ok(PRIZES.some(p=>p.id===WELCOME_PRIZE));takeSpin(s,1e12,'free');
+  assert.equal(welcomeReady(s),false);for(const r of [0,.3,.99])assert.equal(nextPrize(s,r).id,rollPrize(r).id,'every later spin is rolled by the odds');});
+test('the first shift boost is kept in the store, once per install',()=>{assert.equal(freshStore().shiftGift,false);
+  assert.equal(migrateStore({shiftGift:true}).shiftGift,true);assert.equal(migrateStore({shiftGift:1}).shiftGift,false);});
