@@ -181,24 +181,46 @@
 /* Stock the shelves, belt version (restock-belt-ui.js): the rack from above with two equal bins a shelf, and Stock
    rush's belt under it. */
 .restock-stage.shelf.belt{padding:12px 12px 14px}
-.restock-stage.belt .shelf-unit{padding-bottom:8px}
 .restock-stage.belt .rush-belt{height:78px;margin-top:4px}
-.restock-stage.belt .shelf-slots i{aspect-ratio:1/.58}
-.restock-stage.belt .shelf-slots img{left:8%;width:84%;bottom:14%}
-.restock-stage.belt .shelf-tray::after{height:16%}
 
 /* The belt version's look (Kevin: "improve graphics, more fun", 2026-12-07): a mint back room wall over a wooden
    floor, every bin a crate in its own bright colour, sparkles and a streak call-out when an item is shelved, and
    confetti with bouncing stars at the end. */
-.restock-stage.shelf.belt{background:repeating-linear-gradient(90deg,#0000 0 46px,#ffffff2e 46px 48px),linear-gradient(180deg,#bfe3d0,#a9d6bf calc(100% - 58px),#8a6a3d calc(100% - 58px),#8a6a3d calc(100% - 55px),#d2a86c calc(100% - 55px),#bd9056);box-shadow:inset 0 0 0 1px #ffffff80,0 4px 12px #06180c40}
-.restock-stage.belt .shelf-unit{background:linear-gradient(180deg,#8fb6a2,#7ea592)}
-.restock-stage.belt .shelf-tray{padding:9px 4px 15px;border-radius:11px;background:linear-gradient(180deg,#f3ecdc,#fffdf6);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c) 72%,#1c3025),inset 0 7px 7px -3px #1c302540}
-.restock-stage.belt .shelf-tray::after{height:17px;border-radius:4px 4px 10px 10px;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 78%,#fff),var(--c));box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c) 72%,#1c3025),inset 0 4px 0 #ffffff73}
-.restock-stage.belt .shelf-tray::before{content:'';position:absolute;z-index:2;left:50%;bottom:6px;width:22px;height:5px;margin-left:-11px;border-radius:3px;background:color-mix(in srgb,var(--c) 55%,#1c3025);box-shadow:0 1px 0 #ffffff66}
-.restock-stage.belt .shelf-slots img{bottom:10%}
-.restock-stage.belt .shelf-tray.is-over{transform:translateY(-2px) scale(1.03);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c) 72%,#1c3025),0 0 0 3px #fff,0 6px 10px #1c302559}
+/* The room and the shelving are the shop's own (Kevin, 2026-12-07: "the shelves should reflect these shelves", with
+   a shot of the flagship floor): a forest green wall with a cream rail over the herringbone wood floor, and a warm
+   oak shelving unit with a dark green top and open cubbies whose backs are darker wood. No steel, no plastic crates. */
+.restock-stage.shelf.belt{background:
+  linear-gradient(180deg,#0000 calc(100% - 62px),#f1e3c2 calc(100% - 62px),#e4d2a9 calc(100% - 56px),#0000 calc(100% - 56px)),
+  repeating-linear-gradient(45deg,#0000 0 9px,#8a5f3238 9px 10px) 0 100%/20px 56px repeat-x,
+  repeating-linear-gradient(-45deg,#0000 0 9px,#ffffff2e 9px 10px) 10px 100%/20px 56px repeat-x,
+  linear-gradient(180deg,#0000 calc(100% - 56px),#d9ac72 calc(100% - 56px),#c8975c),
+  repeating-linear-gradient(90deg,#0000 0 38px,#0000001f 38px 40px),
+  linear-gradient(180deg,#2c6a4c,#1f5238);box-shadow:inset 0 0 0 1px #ffffff40,0 4px 12px #06180c40}
+.restock-stage.belt .shelf-unit{margin:0;padding:13px 8px 9px;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,#dfb47a,#cf9f63);box-shadow:inset 0 10px 0 #1f5238,inset 0 12px 0 #153b28,inset 0 0 0 2px #a8773f,inset 0 -6px 0 #b98547,0 5px 10px #06180c66}
+.restock-stage.belt .shelf-unit::after{display:none}
+/* The unit's top, seen a little from above (Kevin: "more perspective"). */
+.restock-stage.belt .shelf-unit::before{top:-8px;bottom:auto;left:0;right:0;width:auto;height:9px;border-radius:0;background:linear-gradient(180deg,#3f8562,#2c6a4c);box-shadow:none;clip-path:polygon(4% 0,96% 0,100% 100%,0 100%)}
+.restock-stage.shelf.belt{padding-top:20px}
+.restock-stage.belt .shelf-row{gap:7px;padding:7px 0 0;border-bottom:0;background:none;box-shadow:none}
+.restock-stage.belt .shelf-row+.shelf-row{margin-top:0}
+/* A cubby, looked into from just above: a dark back wall, side walls, and its floor as a lighter board that widens
+   toward the front edge. Items stand on that board, front row first, each on its own soft shadow. */
+.restock-stage.belt .shelf-tray{padding:14px 7px 7px;border-radius:5px;background:linear-gradient(180deg,#5d3a1e,#7a4f2a 52%,#8a5a30);box-shadow:inset 0 0 0 2px #a8773f,inset 0 10px 9px -3px #2a180acc,inset 0 -4px 0 #f0cf9a,inset 0 -5px 0 #a8773f,0 1px 0 #f0cf9a}
+.restock-stage.belt .shelf-tray::before{display:none}
+.restock-stage.belt .shelf-tray::after{left:2px;right:2px;bottom:4px;height:52%;border-radius:0;background:linear-gradient(180deg,#b98547,#dcae72 55%,#e9c084);box-shadow:none;clip-path:polygon(9% 0,91% 0,100% 100%,0 100%);z-index:0}
+.restock-stage.belt .shelf-slots{position:relative;z-index:1}
+.restock-stage.belt .shelf-slots i{aspect-ratio:1/.5}
+.restock-stage.belt .shelf-slots img{left:10%;width:80%;bottom:8%}
+.restock-stage.belt .shelf-slots i.is-in::before{content:'';position:absolute;left:16%;right:16%;bottom:2%;height:22%;border-radius:50%;background:radial-gradient(closest-side,#2a180a8c,#2a180a00)}
+.restock-stage.belt .shelf-slots i.is-in img{filter:drop-shadow(0 1px 1px #2a180a66)}
+.restock-stage.belt .shelf-slots i.is-back{z-index:0}
+.restock-stage.belt .shelf-slots i.is-back img{left:17%;width:66%;bottom:-18%;filter:brightness(.84)}
+.restock-stage.belt .shelf-slots i.is-back::before{left:22%;right:22%;bottom:-22%;height:18%}
+.restock-stage.belt .shelf-slots i.is-back.c0{transform:translateX(9%)}.restock-stage.belt .shelf-slots i.is-back.c2{transform:translateX(-9%)}
+.restock-stage.belt .shelf-slots i:not(.is-back){z-index:1}
+.restock-stage.belt .shelf-tray.is-over{transform:scale(1.03);box-shadow:inset 0 0 0 2px #a8773f,inset 0 9px 9px -3px #2a180ab3,0 0 0 3px #fff7e1,0 6px 10px #06180c80}
 .restock-stage.belt .shelf-tray.is-hit{animation:belt-squash .3s cubic-bezier(.3,1.5,.5,1)}
-.restock-stage.belt .shelf-tray.is-wrong{box-shadow:inset 0 0 0 2px #c9583c,0 0 0 3px #c9583c}
+.restock-stage.belt .shelf-tray.is-wrong{box-shadow:inset 0 0 0 2px #a8773f,inset 0 9px 9px -3px #2a180ab3,0 0 0 3px #c9583c}
 .restock-stage.belt .rush-track{height:26px;background:#26342c;box-shadow:inset 0 3px 0 #ffffff26,inset 0 -4px 0 #00000059,0 4px 0 #1a251f,0 8px 8px #1c302540}
 .restock-stage.belt .rush-chute{background:linear-gradient(180deg,#3d8f66,#1f5238);box-shadow:inset 0 1px 0 #ffffff4d,inset 0 -7px 0 #b8e05a,0 3px 6px #1c30254d}
 .restock-stage.belt .rush-item.is-lead::after{top:-13px;margin-left:-9px;border-width:9px;border-top-width:11px;border-top-color:#1f5238;filter:drop-shadow(0 0 0 #fff) drop-shadow(0 1px 0 #ffffffb3)}
@@ -228,9 +250,9 @@
 .belt-how .how-pic{position:relative;display:grid;place-items:center;width:50px;height:48px}
 .belt-how .how-roll img{animation:belt-roll 1.6s ease-in-out infinite}
 .belt-how .how-roll::after{content:'';position:absolute;left:0;right:0;bottom:1px;height:7px;border-radius:4px;background:#26342c}
-.belt-how .how-crate{width:46px;height:38px;border-radius:9px;background:linear-gradient(180deg,#f3ecdc 0 58%,var(--c) 58%);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c) 72%,#1c3025)}
+.belt-how .how-crate{width:46px;height:38px;border-radius:5px;background:linear-gradient(180deg,#6f4726,#a9763f);box-shadow:inset 0 0 0 2.5px #cf9f63,inset 0 6px 6px -2px #2a180ab3}
 .belt-how .how-tap .how-crate{animation:belt-ring 1.2s ease-out infinite}
-.belt-how .how-crate img{width:24px;height:24px;margin:-8px -5px 0}
-.belt-how .how-same .how-crate{display:flex;justify-content:center;align-items:flex-start;padding-top:9px;animation:belt-bob 1.4s ease-in-out infinite}
+.belt-how .how-crate img{width:24px;height:24px;margin:0 -5px}
+.belt-how .how-same .how-crate{display:flex;justify-content:center;align-items:flex-start;padding-top:10px;animation:belt-bob 1.4s ease-in-out infinite}
 @keyframes belt-roll{0%{transform:translateX(-7px)}50%{transform:translateX(7px)}100%{transform:translateX(-7px)}}
 @media(prefers-reduced-motion:reduce){.belt-how *,.restock-stage.belt .shelf-tray.is-hit,.restock-wrap.is-won .restock-star svg{animation:none!important}.belt-fx{display:none}}

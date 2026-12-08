@@ -1,5 +1,5 @@
 // Stock the shelves, belt version, on the card (rules in restock-belt.js, belt motion in restock-rush.js, the card in
-// restock-shell.js). The stage is the back room: the steel rack of empty bins on top, and under it the belt with the
+// restock-shell.js). The stage is the back room: the shop's oak shelving unit of empty cubbies on top, and under it the belt with the
 // delivery chute at its left (showing how many are still to come). The front item wears a marker; tapping a bin sends
 // it there. Any item can also be dragged to a bin.
 import {createShell,PRODUCTS,PRODUCT_NAMES} from './restock-shell.js';
@@ -8,8 +8,8 @@ import {beltRun,itemAt,rushStars,rushBars} from './restock-rush.js';
 import {BELT_STAGES,BELT_PLACES,beltStageIndex,beltPlan,beltStart,beltPlace} from './restock-belt.js';
 
 // The quick how-to shown over the stage until Start (Kevin: "add quick instructions too").
-// One bright crate colour per bin, and what a run of right answers is called.
-const CRATE=['#8fd16a','#6cc3e8','#f6a56b','#f58fb0','#b79cf0','#f4cf5a'],CALLS={3:'Nice!',5:'On a roll!',8:'Unstoppable!',12:'Perfect run!'};
+// The spark and confetti colours (the shop's cream, gold and lime), and what a run of right answers is called.
+const CRATE=['#f3d98f','#b8e05a','#fffaf0','#e7b94a','#8fd16a','#f6ecd2'],CALLS={3:'Nice!',5:'On a roll!',8:'Unstoppable!',12:'Perfect run!'};
 const HOW=['Items roll in on the belt.','Tap a bin to shelve it.','Same product, same bin.'];
 
 export function mountBelt({income,format,pay,done=()=>0,haptic=()=>{},sound=()=>{},art=k=>'icons/restock/'+k+'.webp',coinArt,random=Math.random,clock=()=>performance.now(),onClose=()=>{}}){
@@ -39,7 +39,9 @@ export function mountBelt({income,format,pay,done=()=>0,haptic=()=>{},sound=()=>
   // Draws bin `b`: its product in rows (the newest popping in), then its bare places.
   function bin(b,pop){const el=bins()[b],kind=game.state.kind[b],n=game.state.fill[b];
     el.setAttribute('aria-label',kind<0?'Empty bin':PRODUCT_NAMES[kind]+' bin, '+n);
-    el.querySelector('.shelf-slots').innerHTML=Array.from({length:BELT_PLACES},(v,k)=>k>=n?'<i></i>':'<i class="is-in'+(pop&&k===n-1&&!shell.still()?'':' is-set')+'">'+pic(kind)+'</i>').join('');}
+    // Places fill from the front row (along the crate's lip), left to right, then the row behind it.
+    el.querySelector('.shelf-slots').innerHTML=Array.from({length:BELT_PLACES},(v,k)=>{const back=k>=BELT_PLACES/2,at=' style="grid-area:'+(back?1:2)+'/'+(k%(BELT_PLACES/2)+1)+'"';
+      return k>=n?'<i'+at+'></i>':'<i class="is-in c'+(k%(BELT_PLACES/2))+(back?' is-back':'')+(pop&&k===n-1&&!shell.still()?'':' is-set')+'"'+at+'>'+pic(kind)+'</i>';}).join('');}
   function start(){if(!game||game.started)return;how.hidden=true;game.started=true;game.t0=clock();shell.foot('pay');sound('start');haptic('select');if(!shell.still())frame=requestAnimationFrame(tick);}
   const lead=()=>game.items.findIndex(it=>it.state==='belt');
   // One frame: every item to its place on the belt, the front one marked, the chute's count, the tread's slide.
