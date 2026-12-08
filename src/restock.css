@@ -333,3 +333,6 @@
    are plain place marks, not pictures of products. */
 .restock-stage.belt .shelf-slots i:not(.is-in)::before{content:'';position:absolute;left:20%;right:20%;bottom:5%;height:24%;border-radius:50%;background:#8a6b3f47;box-shadow:inset 0 1px 1px #4a351866,0 1px 0 #fff3d480}
 .restock-stage.belt .shelf-slots i.is-back:not(.is-in)::before{left:25%;right:25%;bottom:-12%;height:19%}
+
+/* At the end the unused place marks go, so a shelf with one full row reads as stocked. */
+.restock-stage.belt.is-done .shelf-slots i:not(.is-in)::before{display:none}
