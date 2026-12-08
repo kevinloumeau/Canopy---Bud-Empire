@@ -32,6 +32,7 @@ import {installSheetRoom} from './sheet-room.js';
 import {createTelemetry} from './telemetry.js';
 import {deckProvider} from './telemetry-deck.js';
 import {createReminders,planReminders} from './reminders.js';
+import {createRating,canAsk as canAskRating,markAsked as markRatingAsked} from './rating.js';
 import {migrateAchievements,checkAchievements,achievementBonus} from './achievements.js';
 import {CULTIVARS,PARENT_LEVEL,migrateCrosses,crossBonus,crossCost,cultivarStatus,startCross,tickCross,sortedCultivars,crossSkipCost,finishCross,CROSS_SECONDS} from './breeding.js';
 installQuietDom();
@@ -3480,8 +3481,13 @@ var CUSTOMER_MODELS=['beanie-character','colorful-jacket','gray-blazer','plaid-s
       telemetry.once('first_shift_done',{seconds:Math.round(fs.t),spender:fs.spender,delivery:fs.delivery,spin:fs.spin||'none'});haptic('firm');save();renderUI();if(storeUI)storeUI.render();firstShiftClosed()};
     overlay.querySelector('.shift-collect').onclick=close;
     document.body.append(overlay);manageDialog(overlay,close);playSound('fanfare',state.sound);haptic('firm');upgradeFx.pop();overlay.querySelector('.shift-collect').focus({preventScroll:true})}
-  // What follows the card's close; the session's high point (later moments hang here).
-  function firstShiftClosed(){}
+  // The card's close is the session's high point, so it is the first place Apple's rating sheet is asked for.
+  function firstShiftClosed(){ratingMoment('first-shift')}
+  // The rating ask (rating.js): at a high point, once the celebration has had a beat, and never over another dialog.
+  var rating=createRating();
+  function ratingMoment(moment){if(!rating.available||!canAskRating(state.store.rating,moment,Date.now()))return;
+    setTimeout(function(){if(document.hidden||document.querySelector('.modal-wrap:not([hidden]),.return-overlay:not([hidden]),.restock-wrap:not([hidden]),.moment-overlay:not([hidden])')||!canAskRating(state.store.rating,moment,Date.now()))return;
+      markRatingAsked(state.store.rating,moment,Date.now());save();telemetry.send('rating_ask',{moment:moment});rating.ask()},1800)}
   // For screenshots and tests: show the card with given totals.
   if(snapStill||SHIFT_PREVIEW)window.__canopyFirstShift=function(o){o=o||{};var fs=state.firstShift=freshFirstShift();fs.t=FIRST_SHIFT.ends;fs.from=state.lifetime-(o.cash===undefined?18400:o.cash);fs.sold=state.sold-(o.bags===undefined?64:o.bags);if(o.gifted)state.store.shiftGift=true;else state.store.shiftGift=false;showShiftCard();return true};
   function tickRestock(dt){if(!restockUI||!state.shopOpen||state.empire.activeStore||!state.manager.met||snapStill||document.hidden||document.body.classList.contains('guide-open'))return;
@@ -4804,10 +4810,10 @@ var CUSTOMER_MODELS=['beanie-character','colorful-jacket','gray-blazer','plaid-s
   // Opens whatever finished building, live or while the game was closed.
   function completeBuilds(){var finished=finishBuilds(state.builds);if(finished.length)haptic('firm');finished.forEach(function(key){
     if(key==='lounge'){var wasLot=!state.lounge;state.lounge=Math.max(1,state.lounge);if(!wasLot)return;buildRise[7]=1;showcase(LOUNGE_SPOT,{floor:ROOFTOP.y,r:2.4,h:4,colour:'#f0a7c8'});telemetry.send('lounge_tier',{tier:state.lounge});notify('LOUNGE OPEN · '+loungeTier(state.lounge).name,'upgrade');paintThumbnails();updateMarkers.key=null;render.invalidated=true}
-    if(key==='flagship'){var stage=flagshipNext(state.flagship);if(!stage)return;openFlagshipStage(state);hqReveal();telemetry.send('flagship_stage',{stage:state.flagship});notify(state.flagship>=FLAGSHIP_MAX?'CANOPY HQ IS OPEN · every shop sells '+Math.round((hqSales(state.flagship)-1)*100)+'% more':'CANOPY HQ · '+stage.name.toUpperCase()+' DONE · every shop sells '+Math.round((hqSales(state.flagship)-1)*100)+'% more','upgrade');updateMarkers.key=null;render.invalidated=true}
+    if(key==='flagship'){var stage=flagshipNext(state.flagship);if(!stage)return;openFlagshipStage(state);hqReveal();telemetry.send('flagship_stage',{stage:state.flagship});if(state.flagship>=FLAGSHIP_MAX)ratingMoment('hq');notify(state.flagship>=FLAGSHIP_MAX?'CANOPY HQ IS OPEN · every shop sells '+Math.round((hqSales(state.flagship)-1)*100)+'% more':'CANOPY HQ · '+stage.name.toUpperCase()+' DONE · every shop sells '+Math.round((hqSales(state.flagship)-1)*100)+'% more','upgrade');updateMarkers.key=null;render.invalidated=true}
     var cb=cityBuilding(key);if(cb){var cnext=cityNext(key,state.city[key]);if(!cnext)return;openCityStage(state,key);var at=cityTagAt(key);cityReveal(key);telemetry.send('city_stage',{id:key,stage:state.city[key]});notify(cb.name.toUpperCase()+' · '+cnext.name.toUpperCase()+' DONE · '+stageGain(key),'upgrade');updateMarkers.key=null;render.invalidated=true}
     var bi=branchOfBuild(key);if(bi>=0){if(!openStore(state,bi))return;branchOpened[bi]=performance.now();var bc=districtCentre(bi);showcase({x:bc.x,y:2,z:bc.z+4},{r:3,h:7,glide:false,colour:'#dbc38b'});
-      telemetry.send('store_opened',{store:STORES[bi].name});notify(STORES[bi].name.toUpperCase()+' IS OPEN · +'+fmt(state.empire.network.stores[bi].incomeGain)+'/s','upgrade');updateMarkers.key=null;render.invalidated=true;visitStore(bi+1);return}
+      telemetry.send('store_opened',{store:STORES[bi].name});ratingMoment('branch');notify(STORES[bi].name.toUpperCase()+' IS OPEN · +'+fmt(state.empire.network.stores[bi].incomeGain)+'/s','upgrade');updateMarkers.key=null;render.invalidated=true;visitStore(bi+1);return}
     if(key==='window'){if(state.pickupWindow.owned)return;state.pickupWindow.owned=true;showcase({x:PICKUP_WINDOW.x,y:1.3,z:PICKUP_WINDOW.z},{r:1.6,h:3.2,fixtures:WINDOW_FIXTURE_KEYS,colour:'#dbc38b'});telemetry.once('pickup_window_built');notify('PICKUP WINDOW OPEN · web orders start','upgrade');render.invalidated=true}
     if(key==='deck'){if(state.autoDrone.owned)return;grantAutoDrone(state);deckReveal({fixtures:['deck'],h:3});telemetry.once('delivery_pad_built');notify('DELIVERY PAD BUILT · drones take the rest','upgrade');render.invalidated=true}
     renderUI();save()})}
