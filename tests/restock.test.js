@@ -1,30 +1,28 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {STAGES,stageIndex,stageFor,solvedLayout,cloneLayout,settled,left,solved,shelfDone,canMove,move,solve,deal,starTimes,starsAt,PAY_SECONDS,restockPay} from '../src/restock.js';
-// A small seeded generator, so a failing deal can be found again.
+import {BELT_STAGES,BELT_PLACES,beltStageIndex,beltPlan,beltStart,beltFits,beltPlace,beltStars,beltRun,itemAt,beltLength,PAY_SECONDS,restockPay,DELIVERY_FIRST,DELIVERY_EVERY,DELIVERY_WAITS,migrateRestock,tickDelivery,deliveryDone} from '../src/restock-belt.js';
+// A small seeded generator, so a failing delivery can be found again.
 const seeded=seed=>()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
-test('tidy shelves are solved, and one jar on the cart is one move from it',()=>{
-  const l=solvedLayout(STAGES[0]);assert.equal(solved(l),true);assert.equal(left(l),0);
-  assert.equal(move(l,0,3),true);assert.equal(left(l),1);assert.equal(shelfDone(l,0),false);assert.equal(shelfDone(l,1),true);
-  assert.deepEqual(solve(l),[[3,0]]);});
-test('a jar only moves from a bay that has one to another with room',()=>{
-  const l=solvedLayout(STAGES[0]);assert.equal(canMove(l,0,1),false,'shelf 1 is full');assert.equal(canMove(l,3,0),false,'the cart is empty');assert.equal(canMove(l,0,0),false);
-  move(l,0,3);move(l,1,3);assert.equal(canMove(l,2,3),false,'the cart holds two');assert.equal(move(l,2,3),false);assert.equal(canMove(l,3,0),true);});
-test('settled counts home jars from the bottom up to the first stranger',()=>{
-  const l={kinds:3,caps:[3,3,3,2],bays:[[0,0,1],[1,0],[2,2,2],[1]]};
-  assert.equal(settled(l,0),2);assert.equal(settled(l,1),1);assert.equal(settled(l,2),3);assert.equal(settled(l,3),0);assert.equal(left(l),3);});
-test('every deal is messy enough, has no finished shelf, and can be put right in par moves',()=>{
-  STAGES.forEach((stage,s)=>{for(let n=0;n<150;n++){const {layout,par}=deal(stage,seeded(s*1000+n+1));
-    assert.ok(left(layout)>=stage.mess,'mess');assert.ok(!layout.bays.some((b,i)=>shelfDone(layout,i)),'no shelf done at the start');
-    layout.bays.forEach((b,i)=>assert.ok(b.length<=layout.caps[i]));
-    assert.equal(layout.bays.flat().length,stage.kinds*stage.cap);
-    const path=solve(layout),l=cloneLayout(layout);assert.ok(path,'solvable');assert.equal(path.length,par);
-    path.forEach(([a,b])=>assert.equal(move(l,a,b),true));assert.equal(solved(l),true);
-    assert.ok(par>=stage.mess&&par<=stage.mess*3,'par '+par+' for mess '+stage.mess);}});});
-test('the puzzle grows with restocks done',()=>{
-  assert.deepEqual([0,1,2,3,6,7,50].map(stageIndex),[0,1,1,2,2,3,3]);assert.equal(stageFor(-3),STAGES[0]);assert.equal(stageFor('x'),STAGES[0]);});
-test('stars fall with the clock but never under one',()=>{
-  const t=starTimes(10);assert.equal(t.three,19);assert.equal(t.two,38);assert.equal(t.total,57);
-  assert.deepEqual([0,19,19.1,38,38.1,500].map(e=>starsAt(e,10)),[3,3,2,2,1,1]);});
-test('pay is seconds of income by stars, with a floor',()=>{
+test('any miss costs a star, and the rack grows with deliveries done',()=>{assert.deepEqual([0,1,2,3,9].map(beltStars),[3,2,2,1,1]);assert.deepEqual([0,1,2,3,7,99].map(beltStageIndex),[0,1,1,2,3,3]);});
+test('a delivery fits the rack: every product has a shelf and every shelf ends full',()=>{
+  BELT_STAGES.forEach((stage,s)=>{assert.ok(stage.kinds===stage.bins&&stage.bins%2===0);for(let n=0;n<200;n++){const plan=beltPlan(stage,seeded(s*555+n+1),15),state=beltStart(plan),end=beltLength(plan);
+    assert.equal(new Set(plan.items.map(it=>it.kind)).size,stage.kinds);assert.ok(plan.items.every(it=>it.kind>=0&&it.kind<15));assert.ok(end>14&&end<36,'stage '+s+' lasts '+end.toFixed(1));
+    plan.items.forEach((it,i)=>{if(i)assert.ok(it.at>plan.items[i-1].at);const own=state.kind.indexOf(it.kind),bin=own>=0?own:state.kind.indexOf(-1);assert.ok(beltPlace(plan,state,i,bin));});
+    assert.ok(state.fill.every(f=>f===BELT_PLACES),'every shelf ends full');}});});
+test('a product keeps to its own shelf',()=>{
+  const plan=beltPlan(BELT_STAGES[1],seeded(9)),state=beltStart(plan),a=plan.items[0].kind,other=plan.items.findIndex(it=>it.kind!==a),same=plan.items.findIndex((it,i)=>i>0&&it.kind===a);
+  assert.ok(beltPlace(plan,state,0,2));assert.ok(!beltFits(plan,state,other,2),'taken');assert.ok(!beltFits(plan,state,same,0),'it already has a shelf');assert.ok(beltFits(plan,state,same,2));assert.ok(beltFits(plan,state,other,0));
+  assert.ok(!beltPlace(plan,state,other,2));assert.deepEqual(state.fill,[0,0,1,0]);assert.equal(BELT_PLACES,3);});
+test('items ride the belt in order and never pass each other',()=>{
+  BELT_STAGES.forEach((stage,s)=>{const plan=beltPlan(stage,seeded(s+5)),end=beltLength(plan);
+    assert.equal(itemAt(plan,0,0),-1);assert.ok(itemAt(plan,plan.items.length-1,end)>=1-1e-9);
+    for(let t=0;t<end;t+=.5){assert.ok(beltRun(plan,t+.5)>beltRun(plan,t));for(let i=1;i<plan.items.length;i++)if(itemAt(plan,i,t)>=0)assert.ok(itemAt(plan,i-1,t)>itemAt(plan,i,t));}});});
+test('pay is seconds of income by stars, never under $100',()=>{
   assert.deepEqual([1,2,3].map(s=>restockPay(1000,s)),PAY_SECONDS.map(s=>s*1000));
   assert.equal(restockPay(0,3),100);assert.equal(restockPay(NaN,1),100);assert.equal(restockPay(1000,9),90000);});
+test('the delivery clock: first after four played minutes, a chip that waits two, then one every ten',()=>{
+  const r=migrateRestock(null);assert.deepEqual(r,{done:0,next:DELIVERY_FIRST,left:0,told:false});
+  assert.equal(tickDelivery(r,DELIVERY_FIRST-1),'');assert.equal(tickDelivery(r,0),'');assert.equal(tickDelivery(r,5),'here');assert.equal(r.left,DELIVERY_WAITS);
+  assert.equal(tickDelivery(r,60,true),'','held while its card is open');assert.equal(r.left,DELIVERY_WAITS);
+  assert.equal(tickDelivery(r,DELIVERY_WAITS-1),'');assert.equal(tickDelivery(r,5),'gone');assert.deepEqual(r,{done:0,next:DELIVERY_EVERY,left:0,told:false});
+  tickDelivery(r,DELIVERY_EVERY);assert.equal(r.left,DELIVERY_WAITS);deliveryDone(r);assert.deepEqual(r,{done:1,next:DELIVERY_EVERY,left:0,told:false});
+  assert.deepEqual(migrateRestock({done:'x',next:-5,left:1e9}),{done:0,next:0,left:DELIVERY_WAITS,told:false});assert.deepEqual(migrateRestock({done:3.7,next:99,left:0,told:true}),{done:3,next:99,left:0,told:true});});

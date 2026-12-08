@@ -15,44 +15,9 @@
 .restock-star svg{width:26px;height:26px;fill:var(--ui-gold);filter:drop-shadow(0 1px 2px #06180c80);transition:fill .25s ease,transform .25s cubic-bezier(.3,1.4,.5,1)}
 .restock-star i{display:none}
 .restock-star.is-lost svg{fill:#ffffff26;filter:none;transform:scale(.86)}
-
 .restock-hint{margin:-2px 0 -4px;font-size:13px;line-height:1.3;font-weight:500;color:var(--ui-soft);text-align:center;text-wrap:balance}
 .restock-hint[hidden]{display:none}
 
-/* The rack: shelves side by side, bottoms level, with room above for the lifted jar. Each shelf is tinted with its
-   strain's colour and carries the strain on its tag; the cart is dashed, on wheels, tagged with the delivery box. */
-.restock-rack{position:relative;padding-top:38px;touch-action:none}
-.restock-bays{display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,68px));justify-content:center;align-items:end;gap:6px}
-.restock-bay{display:flex;flex-direction:column;gap:6px;min-width:0;min-height:0;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.restock-slots{position:relative;display:flex;flex-direction:column;gap:2px;padding:4px;border-radius:14px;background:var(--ui-well);box-shadow:inset 0 0 0 1px #ffffff1f;transition:box-shadow .2s ease,background-color .2s ease}
-@supports (background:color-mix(in srgb,red 10%,blue)){
-  .restock-bay:not(.is-cart) .restock-slots{background:color-mix(in srgb,var(--tint) 11%,#0000002b);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tint) 34%,transparent)}
-  .restock-bay.is-done .restock-slots{background:color-mix(in srgb,var(--tint) 20%,#0000001f);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--tint) 85%,transparent)}
-  .restock-bay:not(.is-cart) .restock-tag{background:color-mix(in srgb,var(--tint) 24%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tint) 40%,transparent)}}
-.restock-slot{display:block;width:100%;aspect-ratio:1;border-radius:10px;box-shadow:inset 0 -2px 0 #ffffff14}
-.restock-bay.is-picked .restock-slots{box-shadow:inset 0 0 0 1.5px #f2f0e699}
-.restock-bay.is-over .restock-slots{box-shadow:inset 0 0 0 2px var(--ui-leaf-glow)}
-.restock-bay.is-full .restock-slots{animation:restock-full .28s ease}
-.restock-bay.is-cart .restock-slots{padding:3px;border:1.5px dashed #f2f0e652;background:#ffffff08;box-shadow:none}
-.restock-bay.is-cart .restock-slots::before,.restock-bay.is-cart .restock-slots::after{content:'';position:absolute;bottom:-6px;width:7px;height:7px;border-radius:50%;background:#c9d4c2;box-shadow:0 0 0 1.5px #12381e}
-.restock-bay.is-cart .restock-slots::before{left:20%}.restock-bay.is-cart .restock-slots::after{right:20%}
-.restock-tag{position:relative;display:grid;place-items:center;height:26px;border-radius:9px;background:#ffffff14}
-.restock-tag img{width:auto;height:20px;max-width:80%;object-fit:contain;pointer-events:none;transition:opacity .2s ease,transform .2s ease}
-.restock-tag svg{position:absolute;width:18px;height:18px;fill:none;stroke:var(--tint);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;opacity:0;transform:scale(.5);transition:opacity .2s ease,transform .3s cubic-bezier(.3,1.5,.5,1)}
-.restock-bay.is-done .restock-tag img{opacity:0;transform:scale(.6)}
-.restock-bay.is-done .restock-tag svg{opacity:1;transform:none}
-.restock-bay.is-cart .restock-tag{background:none}
-.restock-bay:focus-visible .restock-slots{outline:2px solid var(--ui-ink);outline-offset:2px}
-
-.restock-jars{position:absolute;inset:0;pointer-events:none}
-.restock-jar{position:absolute;left:0;top:0;display:grid;place-items:center;transition:transform .22s cubic-bezier(.3,1.2,.5,1);will-change:transform}
-.restock-jar img{width:86%;height:86%;margin-bottom:9%;object-fit:contain;filter:drop-shadow(0 3px 3px #06180c8c);transition:transform .18s cubic-bezier(.3,1.4,.5,1),filter .18s ease}
-.restock-jar.is-moving{z-index:2}
-.restock-jar.is-up{z-index:3}
-.restock-jar.is-up img{transform:scale(1.12);filter:drop-shadow(0 8px 7px #06180c99)}
-.restock-jar.is-drag{z-index:4;transition:none}
-.restock-jar.is-landed img{animation:restock-land .34s cubic-bezier(.3,1.3,.5,1)}
-.restock-rack.is-done .restock-jar img{animation:restock-cheer .5s cubic-bezier(.3,1.3,.5,1)}
 
 /* The footer: what the job pays right now, then the Collect button in its place. One height, so nothing jumps. */
 .restock-foot{display:grid}
@@ -64,13 +29,9 @@
 .restock-collect:active{transform:scale(.98)}
 .restock-pay[hidden],.restock-collect[hidden]{display:none}
 .restock button:focus-visible{outline:2px solid var(--ui-ink);outline-offset:2px}
-
 @keyframes restock-in{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
-@keyframes restock-land{0%{transform:translateY(-3px) scale(1.06)}45%{transform:translateY(1px) scale(1.08,.93)}100%{transform:none}}
-@keyframes restock-cheer{0%{transform:none}40%{transform:translateY(-5px) scale(1.06)}100%{transform:none}}
-@keyframes restock-full{0%,100%{transform:none}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
-@media(max-height:700px){.restock{gap:10px}.restock-rack{padding-top:34px}}
-@media(prefers-reduced-motion:reduce){.restock,.restock-collect,.restock-jar img,.restock-bay.is-full .restock-slots{animation:none!important}.restock-jar{transition:none}}
+@media(max-height:700px){.restock{gap:10px}}
+@media(prefers-reduced-motion:reduce){.restock,.restock-collect{animation:none!important}}
 
 /* The delivery chip in the top lane: a box and "Delivery", lime like the free spin's (something waiting on a tap). */
 .lane-chip.restock-pill{pointer-events:auto;cursor:pointer;color:var(--ui-leaf-glow)}
@@ -84,26 +45,6 @@
 .restock-start{animation:none}
 
 /* Stock rush: the belt along the top, the tally, the crates on the floor. */
-.restock-stage.rush{padding:12px 12px 0}
-.rush-belt{position:relative;height:84px}
-.rush-track{position:absolute;left:18px;right:0;bottom:0;height:24px;border-radius:12px;background:#2c3a31;box-shadow:inset 0 2px 0 #ffffff1f,inset 0 -3px 0 #00000040,0 3px 5px #5a421f40;overflow:hidden}
-.rush-track i{position:absolute;inset:0 -28px;background:repeating-linear-gradient(105deg,#ffffff00 0 10px,#ffffff14 10px 14px,#ffffff00 14px 28px)}
-.rush-chute{position:absolute;left:0;bottom:-4px;z-index:3;display:grid;place-items:center;width:50px;height:76px;border-radius:14px 14px 10px 10px;background:linear-gradient(180deg,#2f7351,#1f5238);box-shadow:inset 0 1px 0 #ffffff33,inset 0 -6px 0 #00000026,0 3px 6px #5a421f4d}
-.rush-chute b{font-size:19px;line-height:1;font-weight:700;color:#f6ecd2;font-variant-numeric:tabular-nums}
-.rush-tally{display:flex;justify-content:center;gap:10px;margin:14px 0 12px}
-.rush-tally span{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 11px 0 8px;border-radius:14px;background:#ffffff8c;box-shadow:inset 0 0 0 1px #c9a36b4d;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
-.rush-tally svg{width:15px;height:15px;fill:none;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
-.rush-tally .is-good svg{stroke:#2f7351}.rush-tally .is-miss svg{stroke:#c9583c}
-.rush-bins{display:grid;grid-template-columns:repeat(var(--bins,3),1fr);gap:8px;margin:0 -12px;padding:0 12px 12px;background:linear-gradient(180deg,#0000 0 54%,#c9a36b 54%,#b98d55)}
-.rush-bin{position:relative;display:grid;place-items:center;height:98px;margin:0;padding:14px 0 0;border:0;border-radius:6px 6px 14px 14px;background:linear-gradient(180deg,#e6c692,#d2aa70);box-shadow:inset 0 0 0 1.5px #a67c4680,inset 0 -5px 0 #a67c4640,0 4px 6px #5a421f4d;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s ease}
-.rush-bin::before{content:'';position:absolute;left:5px;right:5px;top:5px;height:9px;border-radius:5px;background:#6b4c2a;box-shadow:inset 0 2px 2px #0006}
-.rush-label{display:grid;place-items:center;width:min(64px,82%);aspect-ratio:1;border-radius:14px;background:#fbf4e1;box-shadow:inset 0 0 0 1px #c9a36b66,0 2px 3px #5a421f33}
-.rush-label img{width:82%;height:82%;object-fit:contain;pointer-events:none}
-.rush-bin:active{transform:scale(.96)}
-.rush-bin.is-hit{animation:rush-hit .26s cubic-bezier(.3,1.4,.5,1)}
-.rush-bin.is-wrong{animation:restock-full .28s ease}
-.rush-bin.is-wrong .rush-label,.rush-bin.is-over .rush-label{box-shadow:inset 0 0 0 2.5px #c9583c}
-.rush-bin.is-over .rush-label{box-shadow:inset 0 0 0 2.5px #2f7351}
 .rush-items{position:absolute;inset:0;pointer-events:none}
 .rush-item{position:absolute;left:0;top:0;z-index:1;display:grid;place-items:center;width:58px;height:58px;pointer-events:auto;will-change:transform}
 .rush-item[hidden]{display:none}
@@ -111,136 +52,29 @@
 .rush-item.is-lead{z-index:2}
 .rush-item.is-lead::after{content:'';position:absolute;left:50%;top:-11px;width:0;height:0;margin-left:-7px;border:7px solid #0000;border-top:9px solid #1f5238;border-bottom:0;animation:rush-bob .7s ease-in-out infinite}
 .rush-item.is-held{z-index:5}
-.rush-item.is-in,.rush-item.is-out,.rush-item.is-off{pointer-events:none;transition:transform .26s cubic-bezier(.4,0,.6,1),opacity .2s ease .16s;opacity:0}
+.rush-item.is-in,.rush-item.is-off{pointer-events:none;transition:transform .26s cubic-bezier(.4,0,.6,1),opacity .2s ease .16s;opacity:0}
 .rush-item.is-off{transition:opacity .3s ease;animation:rush-off .32s ease-in forwards}
-.rush-item.is-off img,.rush-item.is-out img{filter:grayscale(.7) drop-shadow(0 3px 2px #5a421f66)}
-@keyframes rush-hit{0%{transform:none}40%{transform:translateY(3px) scale(1.04,.96)}100%{transform:none}}
+.rush-item.is-off img{filter:grayscale(.7) drop-shadow(0 3px 2px #5a421f66)}
 @keyframes rush-bob{0%,100%{transform:none}50%{transform:translateY(-3px)}}
 @keyframes rush-off{to{margin-top:34px;margin-left:10px;rotate:50deg}}
 
 /* Pack the stockroom: the wooden rack of cubbies, the cart under it, and the trays as their own layer over both. */
-.restock-stage.pack{display:grid;justify-items:center;gap:10px;padding:12px}
-.pack-rack{padding:8px;border-radius:14px;background:linear-gradient(180deg,#d9b47c,#c2965c);box-shadow:inset 0 1px 0 #ffffff59,inset 0 0 0 1.5px #a67c4680,0 4px 8px #5a421f4d}
-.pack-grid{display:grid;grid-template-columns:repeat(var(--cols),var(--cell));grid-template-rows:repeat(var(--rows),var(--cell));border-radius:8px;background:#f8f0da;box-shadow:inset 0 2px 5px #5a421f59}
-.pack-grid i{box-shadow:inset 0 0 0 .5px #c9a36b73;transition:background-color .1s ease}
-.pack-grid i.is-ghost{background:#2f735140;box-shadow:inset 0 0 0 1.5px #2f7351b3}
-.pack-cart{position:relative;width:100%;margin-bottom:8px;border:1.5px dashed #8a6a3e99;border-radius:14px;background:#ffffff59}
-.pack-cart::before,.pack-cart::after{content:'';position:absolute;bottom:-9px;width:9px;height:9px;border-radius:50%;background:#6b4c2a;box-shadow:0 0 0 1.5px #eadcb8}
-.pack-cart::before{left:14%}.pack-cart::after{right:14%}
-.pack-pieces{position:absolute;inset:0;pointer-events:none}
-.pack-piece{position:absolute;left:0;top:0;transform-origin:0 0;transition:transform .2s cubic-bezier(.3,1.15,.5,1);filter:drop-shadow(0 2px 1.5px #5a421f73);will-change:transform}
-.pack-piece.is-held{z-index:3;filter:drop-shadow(0 10px 8px #5a421f66)}
-.pack-piece.is-placed{filter:drop-shadow(0 1px 1px #5a421f59)}
-.pack-tile{position:absolute;display:grid;place-items:center;background:var(--base);box-shadow:inset 0 2px 0 #ffffff59,inset 0 -3px 0 #0000001f;pointer-events:auto;cursor:grab}
-.pack-tile img{width:74%;height:74%;object-fit:contain;filter:drop-shadow(0 2px 1.5px #5a421f59);pointer-events:none}
-.restock-stage.pack.is-done .pack-tile img{animation:restock-cheer .5s cubic-bezier(.3,1.3,.5,1)}
-@media(prefers-reduced-motion:reduce){.rush-item.is-lead::after,.rush-bin.is-hit,.rush-bin.is-wrong,.restock-stage.pack.is-done .pack-tile img{animation:none}.pack-piece{transition:none}}
+@media(prefers-reduced-motion:reduce){.rush-item.is-lead::after{animation:none}}
 
-/* Stock the shelves (restock-shelf-ui.js): a freestanding steel rack against the back room wall, with punched
-   uprights, a back panel, thick wooden shelves and open bins that start empty (no ghost items, no
-   labels: the player chooses). Under the rack, the floor with three delivery baskets. */
-.restock-stage.shelf{padding:12px 12px 0}
-.shelf-unit{position:relative;display:grid;gap:0;margin:0 2px;padding:9px 13px 12px;border-radius:6px 6px 0 0;background:linear-gradient(180deg,#b9ab8b,#a99a7a);box-shadow:inset 0 9px 0 #34503f,inset 0 11px 0 #233a2d,inset 0 0 0 1px #233a2d,0 0 0 1px #233a2d40}
-.shelf-unit::before,.shelf-unit::after{content:'';position:absolute;z-index:3;top:0;bottom:0;width:13px;background:radial-gradient(circle,#16261d 0 1.6px,#0000 2px) 50% 4px/13px 12px repeat-y,linear-gradient(90deg,#4a6b57,#34503f 55%,#294233);box-shadow:0 0 0 1px #1c3025;pointer-events:none}
-.shelf-unit::before{left:0;border-radius:5px 0 2px 2px}
-.shelf-unit::after{right:0;border-radius:0 5px 2px 2px}
-.shelf-row{position:relative;display:grid;gap:6px;align-items:end;padding:12px 6px 0;border-bottom:15px solid #d6ad72;background:linear-gradient(180deg,#0000 calc(100% - 9px),#5a421f38);box-shadow:inset 0 10px 8px -6px #2a241452,0 1px 0 #f0cf9a inset,0 3px 0 #a67c46,0 7px 7px #2a241440}
-.shelf-row+.shelf-row{margin-top:4px}
-.shelf-tray{position:relative;min-width:0;margin:0;padding:9px 4px 2px;border:0;border-radius:9px 9px 4px 4px;background:linear-gradient(180deg,#e9dfc6,#f4ebd5);box-shadow:inset 0 0 0 1.5px #b9a57c,inset 0 6px 6px -3px #5a421f40;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .14s ease,box-shadow .14s ease}
-.shelf-tray::after{content:'';position:absolute;z-index:1;left:0;right:0;bottom:0;height:26%;border-radius:3px 3px 4px 4px;background:linear-gradient(180deg,#fffcf3,#f1e6cb);box-shadow:inset 0 0 0 1.5px #b9a57c,inset 0 3px 0 #fff;pointer-events:none}
-.shelf-slots{display:grid;grid-template-columns:repeat(var(--cols),1fr)}
-.shelf-slots i{position:relative;display:block;aspect-ratio:1/.64}
-.shelf-slots img{position:absolute;left:5%;bottom:6%;width:90%;aspect-ratio:1;object-fit:contain;object-position:center bottom;opacity:0;pointer-events:none}
-.shelf-slots i.is-in img{opacity:1;filter:drop-shadow(0 2px 1.5px #5a421f59);animation:shelf-pop .28s cubic-bezier(.3,1.5,.5,1) backwards;animation-delay:inherit}
-.shelf-slots i.is-set img{animation:none}
-.shelf-slots i.is-wide{grid-column:span 2;aspect-ratio:2/.64}
-.shelf-slots i.is-wide img{left:23.6%;width:52.8%}
-.shelf-tray.is-over{transform:translateY(-2px);box-shadow:inset 0 0 0 1.5px #b9a57c,inset 0 6px 6px -3px #5a421f40,0 0 0 3px #b8e05a,0 5px 9px #1f523859}
-.shelf-tray.is-wrong{animation:restock-full .28s ease;box-shadow:inset 0 0 0 1.5px #b9a57c,0 0 0 3px #c9583c}
-.shelf-floor{display:grid;grid-template-columns:repeat(var(--baskets,3),1fr);gap:10px;margin:0 -12px;padding:12px 18px 11px;background:linear-gradient(180deg,#8f7a55 0 3px,#c9a36b 3px,#b98d55)}
-.shelf-basket{position:relative;height:84px;margin:0;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .16s cubic-bezier(.3,1.4,.5,1)}
-.shelf-basket::after{content:'';position:absolute;left:0;right:0;bottom:0;height:46px;border-radius:5px 5px 15px 15px;background:repeating-linear-gradient(90deg,#0000 0 11px,#0000001f 11px 13px),linear-gradient(180deg,#3d8560,#2c6648);box-shadow:inset 0 5px 0 #57a37a,inset 0 0 0 1.5px #1f523880,0 4px 6px #5a421f4d}
-.shelf-pile{position:absolute;left:0;right:0;bottom:26px;display:flex;justify-content:center}
-.shelf-pile img{width:42px;height:42px;margin:0 -11px;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 2px 1.5px #5a421f59);pointer-events:none}
-.shelf-pile img:nth-child(2){transform:translateY(-7px);z-index:1}
-.shelf-basket b{position:absolute;z-index:2;left:50%;bottom:9px;min-width:30px;padding:3px 8px;transform:translateX(-50%);border-radius:99px;background:#fffaf0;color:#1f4a34;font:700 14px/1.2 var(--font-ui,inherit);font-variant-numeric:tabular-nums}
-.shelf-basket.is-picked{transform:translateY(-9px)}
-.shelf-basket.is-picked::after{box-shadow:inset 0 5px 0 #57a37a,inset 0 0 0 1.5px #1f523880,0 0 0 3px #fffaf0,0 10px 10px #5a421f40}
-.shelf-basket.is-empty{opacity:.45;cursor:default}
-.shelf-basket.is-empty .shelf-pile{visibility:hidden}
-.shelf-carry{position:absolute;z-index:6;left:0;top:0;width:56px;height:56px;pointer-events:none}
-.shelf-carry[hidden]{display:none}
-.shelf-carry img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 6px 4px #2a241466)}
-.shelf-basket.is-new{animation:shelf-arrive .3s cubic-bezier(.3,1.3,.5,1)}
-.shelf-basket.is-hop{animation:rush-hit .26s cubic-bezier(.3,1.4,.5,1)}
-.restock-stage.shelf.is-done .shelf-slots img{animation:restock-cheer .5s cubic-bezier(.3,1.3,.5,1)}
-@keyframes shelf-pop{0%{opacity:0;transform:translateY(-10px) scale(.6)}100%{opacity:1;transform:none}}
-@keyframes shelf-arrive{0%{opacity:0;transform:translateY(22px)}100%{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){.shelf-slots i.is-in img,.shelf-basket.is-new,.shelf-basket.is-hop,.shelf-tray.is-wrong,.restock-stage.shelf.is-done .shelf-slots img{animation:none}.shelf-basket,.shelf-tray{transition:none}}
 
 /* Stock the shelves, belt version (restock-belt-ui.js): the rack from above with two equal bins a shelf, and Stock
    rush's belt under it. */
-.restock-stage.shelf.belt{padding:12px 12px 14px}
-.restock-stage.belt .rush-belt{height:78px;margin:4px 0 8px}
-.restock-stage.belt.is-done .rush-track,.restock-stage.belt.is-done .rush-chute,.restock-stage.belt.is-done .rush-belt::after{visibility:hidden}
 .belt-sum{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:baseline;gap:6px;margin:0;padding:8px 18px;border-radius:99px;background:#153d2b;box-shadow:0 0 0 2px #edc45d,0 5px 10px #06180c80;font-size:15px;font-weight:600;color:#f5e8ca;white-space:nowrap}
 .belt-sum[hidden]{display:none}
 .belt-sum b{font-size:22px;font-weight:800;color:#edc45d}
 .belt-sum i{font-style:normal;opacity:.6;margin:0 2px}
 
-/* The belt version's look (Kevin: "improve graphics, more fun", 2026-12-07): a mint back room wall over a wooden
-   floor, every bin a crate in its own bright colour, sparkles and a streak call-out when an item is shelved, and
-   confetti with bouncing stars at the end. */
-/* The room and the shelving are the shop's own (Kevin, 2026-12-07: "the shelves should reflect these shelves", with
-   a shot of the flagship floor): a forest green wall with a cream rail over the herringbone wood floor, and a warm
-   oak shelving unit with a dark green top and open cubbies whose backs are darker wood. No steel, no plastic crates. */
-.restock-stage.shelf.belt{background:
-  linear-gradient(180deg,#0000 calc(100% - 62px),#f1e3c2 calc(100% - 62px),#e4d2a9 calc(100% - 56px),#0000 calc(100% - 56px)),
-  repeating-linear-gradient(45deg,#0000 0 9px,#8a5f3238 9px 10px) 0 100%/20px 56px repeat-x,
-  repeating-linear-gradient(-45deg,#0000 0 9px,#ffffff2e 9px 10px) 10px 100%/20px 56px repeat-x,
-  linear-gradient(180deg,#0000 calc(100% - 56px),#d9ac72 calc(100% - 56px),#c8975c),
-  repeating-linear-gradient(90deg,#0000 0 38px,#0000001f 38px 40px),
-  linear-gradient(180deg,#2c6a4c,#1f5238);box-shadow:inset 0 0 0 1px #ffffff40,0 4px 12px #06180c40}
-.restock-stage.belt .shelf-unit{margin:0;padding:14px 10px 11px;border-radius:10px 10px 5px 5px;background:linear-gradient(90deg,#c9975c,#e0b57b 12%,#d3a46c 50%,#e0b57b 88%,#c9975c);box-shadow:inset 0 10px 0 #2c664b,inset 0 12px 0 #153d2b,inset 0 0 0 2px #a8773f,inset 3px 0 0 #f0cf9a66,inset 0 -7px 0 #b98547,0 8px 14px #06180c80;transition:box-shadow .4s ease}
-.restock-stage.belt.is-done .shelf-unit{box-shadow:inset 0 10px 0 #2c664b,inset 0 12px 0 #153d2b,inset 0 0 0 2px #a8773f,inset 0 -7px 0 #b98547,0 0 0 3px #edc45d,0 0 34px 10px #edc45d99}
-.restock-stage.belt .shelf-unit::after{display:none}
-/* The unit's top, seen a little from above (Kevin: "more perspective"). */
-.restock-stage.belt .shelf-unit::before{top:-8px;bottom:auto;left:0;right:0;width:auto;height:9px;border-radius:0;background:linear-gradient(180deg,#3f8562,#2c6a4c);box-shadow:none;clip-path:polygon(4% 0,96% 0,100% 100%,0 100%)}
-.restock-stage.shelf.belt{padding-top:20px}
-.restock-stage.belt .shelf-row{gap:10px;padding:9px 0 0;border-bottom:0;background:none;box-shadow:none}
-.restock-stage.belt .shelf-row+.shelf-row{margin-top:0}
-/* A cubby, looked into from just above: a dark back wall, side walls, and its floor as a lighter board that widens
-   toward the front edge. Items stand on that board, front row first, each on its own soft shadow. */
-.restock-stage.belt .shelf-tray{padding:15px 7px 7px;border-radius:8px;background:linear-gradient(180deg,#4f3018,#744a27 52%,#8a5a30);box-shadow:inset 0 0 0 2px #a8773f,inset 0 14px 12px -4px #1c0f05e6,inset 6px 0 6px -4px #1c0f0599,inset -6px 0 6px -4px #1c0f0599,inset 0 -4px 0 #f0cf9a,inset 0 -5px 0 #a8773f,0 1px 0 #f5d9a8,0 -1px 0 #a8773f}
-.restock-stage.belt .shelf-tray.is-full{box-shadow:inset 0 0 0 2px #edc45d,inset 0 14px 12px -4px #1c0f05e6,inset 0 -4px 0 #f0cf9a,0 0 0 2px #edc45d,0 0 12px 2px #edc45d80}
-.restock-stage.belt .shelf-tray:active{transform:scale(.97)}
-.restock-stage.belt .shelf-tray::before{display:none}
-.restock-stage.belt .shelf-tray::after{left:2px;right:2px;bottom:4px;height:52%;border-radius:0;background:linear-gradient(180deg,#b98547,#dcae72 55%,#e9c084);box-shadow:none;clip-path:polygon(9% 0,91% 0,100% 100%,0 100%);z-index:0}
-.restock-stage.belt .shelf-slots{position:relative;z-index:1}
-.restock-stage.belt .shelf-slots i{aspect-ratio:1/.6}
-.restock-stage.belt .shelf-slots img{left:5%;width:90%;bottom:8%}
-.restock-stage.belt .shelf-slots i.is-in::before{content:'';position:absolute;left:16%;right:16%;bottom:2%;height:22%;border-radius:50%;background:radial-gradient(closest-side,#2a180a8c,#2a180a00)}
-.restock-stage.belt .shelf-slots i.is-in img{filter:drop-shadow(0 1px 1px #2a180a66)}
-.restock-stage.belt .shelf-slots i.is-back{z-index:0}
-.restock-stage.belt .shelf-slots i.is-back img{left:14%;width:72%;bottom:-14%;filter:brightness(.84)}
-.restock-stage.belt .shelf-slots i.is-back::before{left:22%;right:22%;bottom:-22%;height:18%}
-.restock-stage.belt .shelf-slots i.is-back.c0{transform:translateX(9%)}.restock-stage.belt .shelf-slots i.is-back.c2{transform:translateX(-9%)}
-.restock-stage.belt .shelf-slots i:not(.is-back){z-index:1}
-.restock-stage.belt .shelf-tray.is-over{transform:scale(1.03);box-shadow:inset 0 0 0 2px #a8773f,inset 0 9px 9px -3px #2a180ab3,0 0 0 3px #fff7e1,0 6px 10px #06180c80}
-.restock-stage.belt .shelf-tray.is-hit{animation:belt-squash .3s cubic-bezier(.3,1.5,.5,1)}
-.restock-stage.belt .shelf-tray.is-wrong{box-shadow:inset 0 0 0 2px #a8773f,inset 0 9px 9px -3px #2a180ab3,0 0 0 3px #c9583c}
-.restock-stage.belt .rush-track{left:26px;height:24px;border-radius:12px;background:#222e27;box-shadow:inset 0 3px 0 #ffffff26,inset 0 -4px 0 #00000059,0 0 0 2.5px #aab5ae,0 0 0 4px #6f7b74,0 9px 0 -1px #39463f,0 14px 8px #06180c66}
-.restock-stage.belt .rush-track i{background:repeating-linear-gradient(105deg,#0000 0 10px,#ffffff1f 10px 13px,#0000 13px 28px)}
-.restock-stage.belt .rush-belt::after{content:'';position:absolute;left:34px;right:8px;bottom:-11px;height:9px;background:radial-gradient(circle,#cfd8d2 0 2px,#7f8b84 2.4px 3.6px,#0000 4px) 0 0/22px 9px repeat-x}
-.restock-stage.belt .rush-chute{width:54px;height:60px;bottom:-9px;border-radius:12px 12px 8px 8px;background:linear-gradient(180deg,#3a7d5c,#2c664b 60%,#153d2b);box-shadow:inset 0 1px 0 #ffffff4d,inset 0 0 0 2px #153d2b,0 4px 6px #06180c66}
-.restock-stage.belt .rush-chute b{min-width:42px;padding:5px 2px;border-radius:6px;background:#0b1f15;color:#bdd96a;font-size:13px;font-weight:800;text-align:center;letter-spacing:.02em;box-shadow:inset 0 2px 3px #000000b3,0 1px 0 #ffffff33}
+
+
+
+
 /* The front item carries no arrow or glow (Kevin: they made it look like you tap the item). It only stands a little
    taller; the invitation to tap is on the shelves, whose frames breathe cream while an item is waiting. */
-.restock-stage.belt .rush-item.is-lead::after{display:none}
-.restock-stage.belt .rush-item.is-lead img{transform:scale(1.12);transform-origin:50% 100%;transition:transform .2s ease}
-.restock-stage.belt .shelf-unit.is-ready .shelf-tray:not(.is-full){animation:belt-invite 1.5s ease-in-out infinite}
-.restock-stage.belt .shelf-unit.is-nudge .shelf-tray:not(.is-full){animation:belt-squash .3s cubic-bezier(.3,1.5,.5,1)}
-@keyframes belt-invite{0%,100%{outline:2px solid #f5e8ca00;outline-offset:0}50%{outline:2px solid #f5e8cae6;outline-offset:1px}}
 .belt-fx{position:absolute;inset:0;z-index:7;pointer-events:none;overflow:hidden;border-radius:inherit}
 .belt-spark{position:absolute;width:8px;height:8px;margin:-4px;border-radius:50%;background:var(--c,#f3d98f);animation:belt-spark .5s ease-out forwards}
 .belt-spark:nth-child(odd){width:6px;height:6px;border-radius:2px;background:#fff}
@@ -249,7 +83,8 @@
 .restock-wrap.is-intro .restock-meter{visibility:hidden}
 .restock-wrap.is-won .restock-star svg{width:34px;height:34px;margin:-4px 0}
 .restock-wrap.is-won .restock-star:not(.is-lost) svg{animation:belt-star .5s cubic-bezier(.3,1.6,.5,1) backwards;filter:drop-shadow(0 0 6px #edc45dcc)}
-.restock-wrap.is-won .restock-star:nth-child(2) svg{animation-delay:.12s}.restock-wrap.is-won .restock-star:nth-child(3) svg{animation-delay:.24s}
+.restock-wrap.is-won .restock-star:nth-child(2) svg{animation-delay:.12s}
+.restock-wrap.is-won .restock-star:nth-child(3) svg{animation-delay:.24s}
 @keyframes belt-squash{0%{transform:none}35%{transform:scale(1.07,.92) translateY(3px)}100%{transform:none}}
 @keyframes belt-spark{0%{transform:none;opacity:1}100%{transform:translate(var(--x),var(--y)) scale(.3);opacity:0}}
 @keyframes belt-call{0%{opacity:0;transform:translate(-50%,-20%) scale(.5)}25%{opacity:1;transform:translate(-50%,-90%) scale(1.1)}80%{opacity:1;transform:translate(-50%,-130%) scale(1)}100%{opacity:0;transform:translate(-50%,-160%) scale(.95)}}
@@ -274,7 +109,8 @@
 .belt-how .how-crate img{width:24px;height:24px;margin:0 -5px}
 .belt-how .how-same .how-crate{display:flex;justify-content:center;align-items:flex-start;padding-top:10px;animation:belt-bob 1.4s ease-in-out infinite}
 @keyframes belt-roll{0%{transform:translateX(-7px)}50%{transform:translateX(7px)}100%{transform:translateX(-7px)}}
-@media(prefers-reduced-motion:reduce){.belt-how *,.restock-stage.belt .shelf-unit .shelf-tray,.restock-stage.belt .shelf-tray.is-hit,.restock-wrap.is-won .restock-star svg{animation:none!important}.belt-fx{display:none}}
+@media(prefers-reduced-motion:reduce){.belt-how *,.restock-wrap.is-won .restock-star svg{animation:none!important}
+.belt-fx{display:none}}
 
 /* Round of refinements from Kevin's notes (2026-12-07): natural honey oak with softer edges, a panelled green wall with
    light falling from above, bigger products, a taller conveyor, a labelled counter, dimensional gold stars, a larger
@@ -286,101 +122,31 @@
 #beltModal .restock-star.is-lost svg{fill:#0b2417;stroke:#ffffff26;filter:none;transform:scale(.9)}
 #beltModal.is-won .restock-star svg{width:38px;height:38px;margin:-4px 0}
 #beltModal.is-won .restock-star:not(.is-lost) svg{filter:drop-shadow(0 2px 0 #8a5f14) drop-shadow(0 0 8px #edc45dcc)}
-#beltModal .restock-pay{gap:10px;min-height:54px}#beltModal .restock-collect{min-height:54px}
+#beltModal .restock-pay{gap:10px;min-height:54px}
+#beltModal .restock-collect{min-height:54px}
 #beltModal .restock-pay img{width:34px;height:34px}
 #beltModal .restock-pay b{font-size:23px;font-weight:800}
-.restock-stage.shelf.belt{background:
-  radial-gradient(120% 70% at 50% -8%,#ffffff38,#fff0 60%),
-  linear-gradient(180deg,#0000 calc(100% - 66px),#f5e8ca calc(100% - 66px),#e2cfa2 calc(100% - 59px),#0000 calc(100% - 59px)),
-  repeating-linear-gradient(45deg,#0000 0 9px,#7a5a3430 9px 10px) 0 100%/20px 59px repeat-x,
-  repeating-linear-gradient(-45deg,#0000 0 9px,#ffffff2e 9px 10px) 10px 100%/20px 59px repeat-x,
-  linear-gradient(180deg,#0000 calc(100% - 59px),#dcbd8a calc(100% - 59px),#c9a56e),
-  repeating-linear-gradient(90deg,#ffffff14 0 1px,#0000 1px 6px,#0000 50px,#00000038 50px 52px,#ffffff1f 52px 53px,#0000 53px 56px),
-  linear-gradient(180deg,#34775a,#235a41 55%,#1b4a35)}
-.restock-stage.belt .shelf-unit{padding:14px 9px 10px;border-radius:12px 12px 6px 6px;background:linear-gradient(90deg,#d2b07a,#e6cb98 14%,#dcbd88 50%,#e6cb98 86%,#d2b07a);box-shadow:inset 0 10px 0 #2c664b,inset 0 11px 0 #1b4a35,inset 0 0 0 1.5px #b8975f,inset 0 -5px 0 #c9a56e,0 10px 18px #06180c80}
-.restock-stage.belt.is-done .shelf-unit{box-shadow:inset 0 10px 0 #2c664b,inset 0 11px 0 #1b4a35,inset 0 0 0 1.5px #b8975f,inset 0 -5px 0 #c9a56e,0 0 0 3px #edc45d,0 0 34px 10px #edc45d99}
-.restock-stage.belt .shelf-tray{padding:16px 6px 7px;border-radius:9px;background:linear-gradient(180deg,#5b4527,#7d6238 55%,#93764a);box-shadow:inset 0 0 0 1.5px #c2a068,inset 0 14px 12px -5px #20150799,inset 5px 0 6px -4px #20150766,inset -5px 0 6px -4px #20150766,inset 0 -4px 0 #f1dcae,0 1px 0 #f5e4bc}
-.restock-stage.belt .shelf-tray::after{background:linear-gradient(180deg,#cfae76,#e6cc98 55%,#f0dbad)}
-.restock-stage.belt .shelf-tray.is-full{box-shadow:inset 0 0 0 1.5px #edc45d,inset 0 14px 12px -5px #20150799,inset 0 -4px 0 #f1dcae,0 0 0 1.5px #edc45d,0 0 12px 2px #edc45d66}
-.restock-stage.belt .shelf-slots i{aspect-ratio:1/.68}
-.restock-stage.belt .shelf-slots img{left:-4%;width:108%;bottom:7%}
-.restock-stage.belt .shelf-slots i.is-back img{left:8%;width:84%;bottom:-10%}
+
 /* A full shelf: one golden glint runs round its frame, twice. */
 @property --belt-a{syntax:'<angle>';inherits:false;initial-value:0deg}
-.restock-stage.belt .shelf-tray.is-full::before{content:'';display:block;position:absolute;z-index:3;inset:-3px;width:auto;height:auto;margin:0;left:-3px;bottom:-3px;border-radius:11px;padding:3px;background:conic-gradient(from var(--belt-a),#0000 0 80%,#fff6cf 90%,#edc45d 96%,#0000 100%);box-shadow:none;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:belt-glint 1.1s linear 2 forwards;pointer-events:none}
-@keyframes belt-glint{0%{--belt-a:0deg;opacity:1}95%{opacity:1}100%{--belt-a:360deg;opacity:0}}
-/* A wrong shelf: a muted red wash and a shake. */
-.restock-stage.belt .shelf-tray.is-wrong{animation:belt-wrong .36s ease;box-shadow:inset 0 0 0 1.5px #b8574a,inset 0 0 0 99px #b8574a66}
-@keyframes belt-wrong{0%,100%{transform:none}20%{transform:translateX(-4px)}45%{transform:translateX(4px)}70%{transform:translateX(-2px)}}
-/* The conveyor: a deeper bed, so things stand on something. Items hop as they come on, and jump to their shelf. */
-.restock-stage.belt .rush-belt{height:98px;margin:4px 0 10px}
-.restock-stage.belt .rush-track{left:34px;height:32px;border-radius:14px;background:linear-gradient(180deg,#2f3d35,#1b2620);box-shadow:inset 0 5px 0 #ffffff24,inset 0 -6px 0 #00000066,0 0 0 2.5px #b4bfb8,0 0 0 4.5px #6f7b74,0 10px 0 -1px #39463f,0 16px 10px #06180c66}
-.restock-stage.belt .rush-belt::after{left:42px;bottom:-12px}
-.restock-stage.belt .rush-item{width:68px;height:68px}
-.restock-stage.belt .rush-item.is-new img{animation:belt-enter .42s cubic-bezier(.3,1.5,.5,1)}
-.restock-stage.belt .rush-item.is-in{transition:transform .34s cubic-bezier(.3,1.25,.6,1),opacity .16s ease .22s}
-@keyframes belt-enter{0%{transform:translateY(-14px) scale(.7);opacity:0}60%{transform:translateY(3px) scale(1.06,.94);opacity:1}100%{transform:none}}
-.restock-stage.belt .rush-chute{display:grid;gap:3px;place-content:center;justify-items:center;width:66px;height:70px;bottom:-11px}
-.restock-stage.belt .rush-chute small{font-size:8.5px;line-height:1;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#d7ecc0}
-.restock-stage.belt .rush-chute b{min-width:44px;font-size:17px;padding:5px 2px}
+
+
+
 /* The tutorial: its own clean panel (no dimmed game behind it), the three cards doing the showing. */
 .belt-how{gap:10px;background:radial-gradient(120% 60% at 50% 0,#ffffff24,#fff0 60%),repeating-linear-gradient(90deg,#0000 0 50px,#00000030 50px 52px,#ffffff14 52px 53px,#0000 53px 56px),linear-gradient(180deg,#2f6f53,#1b4a35)}
 .belt-how li{min-height:62px;box-shadow:inset 0 1px 0 #fff,0 3px 0 #c9b88f,0 8px 14px #06180c66}
-@media(prefers-reduced-motion:reduce){.restock-stage.belt .shelf-tray.is-full::before,.restock-stage.belt .rush-item.is-new img{animation:none;opacity:0}.restock-stage.belt .rush-item.is-new img{opacity:1}}
 
-/* Every place on a shelf floor is marked with a soft oval, the back row smaller and further up, so it is plain from
-   the start that a shelf takes two rows (Kevin: "not super clear you can have two rows until you try to tap"). These
-   are plain place marks, not pictures of products. */
-.restock-stage.belt .shelf-slots i:not(.is-in)::before{content:'';position:absolute;left:20%;right:20%;bottom:5%;height:24%;border-radius:50%;background:#8a6b3f47;box-shadow:inset 0 1px 1px #4a351866,0 1px 0 #fff3d480}
-.restock-stage.belt .shelf-slots i.is-back:not(.is-in)::before{left:25%;right:25%;bottom:-12%;height:19%}
 
-/* At the end the unused place marks go, so a shelf with one full row reads as stocked. */
-.restock-stage.belt.is-done .shelf-slots i:not(.is-in)::before{display:none}
 
-/* Final refinements from Kevin's notes (2026-12-07): the play area as a miniature dispensary stockroom. Built-in
-   honey oak shelving with a thinner frame, warm light under each shelf and small brass screws; darker forest
-   panelling; light oak floor planks; a cream-and-green conveyor machine with an opening the products come out of and
-   a mechanical counter; faint dashed place guides; all three stars one size; a "Current reward" label. */
-.restock-stage.shelf.belt{padding:18px 10px 14px;background:
-  radial-gradient(110% 60% at 50% -10%,#ffffff26,#fff0 60%),
-  linear-gradient(180deg,#0000 calc(100% - 74px),#f5e8ca calc(100% - 74px),#dcc79a calc(100% - 68px),#0000 calc(100% - 68px)),
-  repeating-linear-gradient(90deg,#0000 0 58px,#8a6b3f33 58px 59px) 0 100%/100% 68px no-repeat,
-  repeating-linear-gradient(180deg,#0000 0 16px,#8a6b3f2e 16px 17px) 0 100%/100% 68px no-repeat,
-  linear-gradient(180deg,#0000 calc(100% - 68px),#ead6aa calc(100% - 68px),#d9c08e),
-  repeating-linear-gradient(90deg,#ffffff0f 0 1px,#0000 1px 6px,#0000 50px,#00000042 50px 52px,#ffffff17 52px 53px,#0000 53px 56px),
-  linear-gradient(180deg,#2a6249,#1b4a35 55%,#143a29)}
-.restock-stage.belt .shelf-unit{padding:13px 6px 7px;background:
-  radial-gradient(circle,#f3d98f 0 1.6px,#a8802c 1.9px 2.6px,#0000 3px) 2px calc(100% - 2px)/8px 8px no-repeat,
-  radial-gradient(circle,#f3d98f 0 1.6px,#a8802c 1.9px 2.6px,#0000 3px) calc(100% - 2px) calc(100% - 2px)/8px 8px no-repeat,
-  linear-gradient(90deg,#d2b07a,#e6cb98 14%,#dcbd88 50%,#e6cb98 86%,#d2b07a)}
-.restock-stage.belt .shelf-row{gap:7px;padding:7px 0 0}
-.restock-stage.belt .shelf-tray{padding:12px 6px 6px;background:radial-gradient(70% 46% at 50% 0,#ffe9b066,#ffe9b000),linear-gradient(180deg,#5b4527,#7d6238 55%,#93764a);box-shadow:inset 0 0 0 1.5px #c2a068,inset 0 3px 0 -1px #fff1c8,inset 5px 0 6px -4px #20150766,inset -5px 0 6px -4px #20150766,inset 0 -4px 0 #f1dcae,0 1px 0 #f5e4bc}
-.restock-stage.belt .shelf-tray::after{height:44%}
-.restock-stage.belt .shelf-slots i{aspect-ratio:1/1.02}
-.restock-stage.belt .shelf-slots img{left:-3%;width:106%;bottom:5%}
-.restock-stage.belt .shelf-slots i.is-in img,.restock-stage.belt .rush-item img{filter:saturate(1.18) contrast(1.07) drop-shadow(0 2px 1.5px #2a180a80)}
-.restock-stage.belt .shelf-slots i.is-in::before{bottom:1%;height:13%}
-.restock-stage.belt .shelf-slots i:not(.is-in)::before{left:16%;right:16%;bottom:4%;height:15%;border-radius:50%;background:none;border:1.5px dashed #6e532c59;box-shadow:none}
-/* The conveyor machine: a cream body with a green top, an arched opening with rubber strips where products come
-   out, brass screws, and a counter with one tile a digit. The bed is deep enough to stand things on. */
-.restock-stage.belt .rush-belt{height:112px;margin:6px 0 12px}
-.restock-stage.belt .rush-track{left:60px;height:40px;border-radius:8px 18px 18px 8px;background:linear-gradient(180deg,#36453c,#1b2620);box-shadow:inset 0 6px 0 #ffffff24,inset 0 -8px 0 #00000066,0 0 0 2.5px #b4bfb8,0 0 0 4.5px #6f7b74,0 11px 0 -1px #2c664b,0 13px 0 -1px #153d2b,0 18px 10px #06180c66}
-.restock-stage.belt .rush-belt::after{left:70px;bottom:-14px}
-.restock-stage.belt .rush-item{width:76px;height:76px}
-.restock-stage.belt .rush-chute{display:grid;gap:4px;align-content:start;justify-items:start;width:96px;height:92px;bottom:-14px;padding:22px 0 0 8px;box-sizing:border-box;border-radius:12px 14px 6px 8px;background:
-  radial-gradient(circle,#f3d98f 0 1.6px,#a8802c 1.9px 2.6px,#0000 3px) 3px calc(100% - 3px)/8px 8px no-repeat,
-  radial-gradient(circle,#f3d98f 0 1.6px,#a8802c 1.9px 2.6px,#0000 3px) 52px calc(100% - 3px)/8px 8px no-repeat,
-  linear-gradient(180deg,#2c664b 0 15px,#153d2b 15px 17px,#0000 17px),
-  linear-gradient(180deg,#f8eed6,#e2cfa2);box-shadow:inset 0 1px 0 #ffffff66,inset 0 0 0 2px #153d2b,0 5px 8px #06180c80}
-.restock-stage.belt .rush-chute::after{content:'';position:absolute;right:2px;bottom:10px;width:30px;height:60px;border-radius:15px 15px 0 0;background:repeating-linear-gradient(90deg,#1b2620 0 5px,#0b1510 5px 6px);box-shadow:inset 0 0 0 2px #153d2b,inset 0 8px 8px #000000b3}
-.restock-stage.belt .rush-chute small{font-size:8px;color:#1b4a35;letter-spacing:.05em}
-.restock-stage.belt .rush-chute b{display:flex;gap:2px;min-width:0;padding:0;background:none;box-shadow:none}
-.restock-stage.belt .rush-chute u{display:grid;place-items:center;width:20px;height:27px;border-radius:4px;background:linear-gradient(180deg,#1b2620 0 48%,#0b1510 48% 52%,#222e27 52%);color:#f5e8ca;font-size:18px;font-weight:800;text-decoration:none;box-shadow:inset 0 0 0 1px #000,0 1px 0 #ffffff80}
+
+
 /* Stars: one size in every state. */
 #beltModal.is-won .restock-star svg{width:30px;height:30px;margin:0}
+
 /* The reward during play, with its label. */
 #beltModal .restock-pay b{display:grid;gap:3px;justify-items:start}
 #beltModal .restock-pay b::before{content:'Current reward';font-size:10.5px;line-height:1;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--ui-soft)}
+
 /* The tutorial: the three cards fill the panel, with bigger pictures. */
 .belt-how{align-content:stretch;grid-auto-rows:1fr;gap:9px;padding:12px 10px}
 .belt-how li{grid-template-columns:28px 64px 1fr;min-height:0}
@@ -395,22 +161,7 @@
    guides, a green conveyor machine with a brass-framed "Remaining" plate, brass rollers, and a "You earned" panel
    at the end. The front item still carries no glow or arrow (his earlier call), and the type stays Bricolage. */
 #beltModal .restock-head h2{flex:1;padding-left:36px;text-align:center;font-size:22px}
-.restock-stage.belt .shelf-tray{background:
-  radial-gradient(22% 5px at 50% 4px,#fff6d0,#f3d98f 55%,#edc45d00),
-  radial-gradient(80% 62% at 50% 0,#ffe2a073,#ffe2a000),
-  linear-gradient(180deg,#6a5130,#8a6d42 55%,#9c7f52)}
-.restock-stage.belt .shelf-slots i:not(.is-in)::before{left:17%;right:17%;bottom:5%;height:14%;border:0;background:#5b45271f}
-.restock-stage.belt .rush-belt::after{background:radial-gradient(circle,#fff0b8 0 1.6px,#d9a032 2px 3.6px,#7a5a14 3.8px 4.4px,#0000 4.8px) 0 0/24px 10px repeat-x;height:10px;bottom:-15px}
-.restock-stage.belt .rush-chute{display:block;width:78px;height:124px;bottom:-14px;padding:0;border-radius:22px 26px 6px 8px;background:
-  radial-gradient(circle,#f3d98f 0 1.6px,#a8802c 1.9px 2.6px,#0000 3px) 5px 8px/8px 8px no-repeat,
-  linear-gradient(180deg,#ffffff38,#fff0 30%),
-  linear-gradient(180deg,#3a7d5c,#2c664b 45%,#1b4a35);box-shadow:inset 0 0 0 2px #153d2b,inset 0 2px 0 #ffffff40,0 5px 8px #06180c80}
-.restock-stage.belt .rush-chute::after{right:0;bottom:46px;width:28px;height:66px;border-radius:14px 0 0 4px;background:repeating-linear-gradient(90deg,#1b2620 0 5px,#0b1510 5px 6px);box-shadow:inset 2px 0 0 #edc45d,inset 0 2px 0 #edc45d,inset 0 10px 10px #000000b3}
-.belt-plate{position:absolute;left:5px;bottom:7px;display:grid;justify-items:center;gap:2px;width:56px;padding:5px 0 4px;border-radius:7px;background:linear-gradient(180deg,#12281c,#0b1f15);box-shadow:0 0 0 2px #d9a032,0 0 0 3px #7a5a14,inset 0 2px 3px #000000b3}
-.restock-stage.belt .rush-chute .belt-plate small{font-size:7.5px;line-height:1;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#f5e8ca}
-.restock-stage.belt .rush-chute .belt-plate b{display:block;min-width:0;padding:0;background:none;box-shadow:none;font-size:21px;line-height:1;font-weight:800;color:#f5e8ca;font-variant-numeric:tabular-nums}
-.restock-stage.belt .rush-track{left:66px}
-.restock-stage.belt .rush-belt::after{left:76px}
+
 /* The finish: the tally, then what was earned on a cream panel. */
 .belt-sum{left:0;right:0;top:0;bottom:-8px;transform:none;display:grid;align-content:center;justify-items:center;gap:8px;padding:0;border-radius:0;background:none;box-shadow:none}
 .belt-tally{display:flex;align-items:baseline;gap:5px;padding:5px 14px;border-radius:99px;background:#153d2b;box-shadow:0 0 0 1.5px #edc45d;font-size:13px;font-weight:600;color:#f5e8ca}
@@ -460,7 +211,9 @@
 .kit-belt .kit-conv-front{z-index:3}
 .kit-counter{position:absolute;z-index:4;left:3.61%;top:30.4%;width:16.52%;height:21.6%;pointer-events:none}
 .kit-counter b{position:absolute;top:20%;height:60%;width:17%;display:grid;place-items:center;font-size:clamp(9px,3.1cqw,12px);line-height:1;font-weight:800;font-variant-numeric:tabular-nums;color:#f6ecd2;text-shadow:0 1px 0 #06180c}
-.kit-counter b:nth-child(1){left:22.5%}.kit-counter b:nth-child(2){left:41.5%}.kit-counter b:nth-child(3){left:60.5%}
+.kit-counter b:nth-child(1){left:22.5%}
+.kit-counter b:nth-child(2){left:41.5%}
+.kit-counter b:nth-child(3){left:60.5%}
 .restock-stage.kit .rush-items{z-index:2}
 .restock-stage.kit .rush-item:not([hidden]){display:block}
 .restock-stage.kit .rush-item{width:58px;height:58px;transform-origin:50% 100%}
@@ -469,7 +222,6 @@
 .restock-stage.kit .rush-item.is-lead img{transform:scale(1.1);transform-origin:50% 100%;transition:transform .2s ease}
 .restock-stage.kit .rush-item.is-held{z-index:6}
 .restock-stage.kit .rush-item.is-in{z-index:6;transition:transform .34s cubic-bezier(.3,1.25,.6,1),opacity .16s ease .22s}
-.restock-stage.kit .rush-item.is-out{z-index:6}
 .restock-stage.kit .belt-fx{z-index:7}
 .restock-stage.kit .belt-call{font-size:14px;animation:kit-call 1s cubic-bezier(.2,1.4,.4,1) forwards}
 @keyframes kit-call{0%{opacity:0;transform:translate(-50%,-10%) scale(.5)}22%{opacity:1;transform:translate(-50%,-62%) scale(1.08)}80%{opacity:1;transform:translate(-50%,-78%) scale(1)}100%{opacity:0;transform:translate(-50%,-110%) scale(.95)}}
@@ -477,6 +229,7 @@
 .restock-stage.kit.is-done .kit-unit{filter:drop-shadow(0 7px 7px #06180c8c) drop-shadow(0 0 14px #edc45d80)}
 .restock-stage.kit.is-done .kit-slots i:not(.is-in)::before{opacity:0}
 .restock-stage.kit .belt-sum{bottom:0;padding:0 8px}
+
 /* The quick how-to: one small glass strip of three pictures over the room, which stays in view behind it. */
 .restock-stage.kit .belt-how{inset:auto 8px auto 8px;top:50%;transform:translateY(-50%);display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:auto;align-content:normal;gap:0;padding:12px 4px 11px;border-radius:16px;background:linear-gradient(180deg,#1d4a36f2,#12301ff2);box-shadow:inset 0 1px 0 #ffffff29,0 0 0 1px #edc45d59,0 10px 22px #06180ca6,0 0 0 400px #06180c73}
 .restock-stage.kit .belt-how li{position:relative;display:grid;grid-template-columns:1fr;justify-items:center;align-content:start;gap:2px;min-height:0;padding:0 4px;border-radius:0;background:none;box-shadow:none;font-size:11px;line-height:1.25;font-weight:600;color:#f5e8cacc;text-align:center;white-space:normal}
@@ -499,10 +252,13 @@
 #beltModal .restock-star::before{content:'';display:block;width:34px;height:33px;background:var(--kit-star) 50%/contain no-repeat;filter:drop-shadow(0 3px 3px #06180c99);transition:transform .25s cubic-bezier(.3,1.4,.5,1)}
 #beltModal .restock-star.is-lost::before{background-image:var(--kit-star-empty);filter:none;opacity:.8}
 #beltModal.is-won .restock-star:not(.is-lost)::before{animation:belt-star .5s cubic-bezier(.3,1.6,.5,1) backwards;filter:drop-shadow(0 3px 3px #06180c99) drop-shadow(0 0 7px #edc45dcc)}
-#beltModal.is-won .restock-star:nth-child(2)::before{animation-delay:.12s}#beltModal.is-won .restock-star:nth-child(3)::before{animation-delay:.24s}
-@media(max-height:720px){.kit-lamp{--kit-head:26px}.kit-lamp img,.kit-lamp::after{display:none}}
+#beltModal.is-won .restock-star:nth-child(2)::before{animation-delay:.12s}
+#beltModal.is-won .restock-star:nth-child(3)::before{animation-delay:.24s}
+@media(max-height:720px){.kit-lamp{--kit-head:26px}
+.kit-lamp img,.kit-lamp::after{display:none}}
 @media(prefers-reduced-motion:reduce){.kit-unit .kit-bin,.kit-unit .kit-bin::after,.kit-slots,.kit-slots img,#beltModal .restock-star::before{animation:none!important}}
 .restock-stage.kit .belt-how[hidden]{display:none}
+
 /* Motion: the flight to a shelf place is run from restock-belt-ui.js; these are the resting rules around it. */
 .restock-stage.kit .rush-item.is-fly,.restock-stage.kit .rush-item.is-bad{z-index:6;pointer-events:none;opacity:1;transition:none;will-change:transform}
 .restock-stage.kit .rush-item.is-fly img{filter:saturate(1.1) drop-shadow(0 7px 4px #0b0d0c73)}
@@ -515,3 +271,6 @@
 @keyframes kit-lose{0%{transform:scale(1.35) rotate(-14deg);filter:brightness(1.6)}40%{transform:scale(.8) rotate(8deg)}100%{transform:none}}
 .kit-bin:active::after{box-shadow:0 0 0 2.5px #fff5d6cc}
 @media(prefers-reduced-motion:reduce){.kit-counter b,#beltModal .restock-star.is-lost::before{animation:none!important}}
+.lane-chip.restock-pill{gap:6px}
+.lane-chip.restock-pill .chip-time:empty{display:none}
+.guide-open .lane-chip.restock-pill{display:none!important}

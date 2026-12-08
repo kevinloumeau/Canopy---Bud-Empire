@@ -1,11 +1,11 @@
-// Stock the shelves, belt version (Kevin picked "Belt feeds the rack", 2026-12-07): Stock rush's belt feeding the
-// steel rack. A delivery rolls in one item at a time; tap a bin on the rack to send the front item there. The first of
-// a product can go in any empty bin and makes it that product's bin; the rest of that product belongs with it. A bin
-// that holds something else, a second bin for a product that has one, or an item off the end of the belt is a miss.
-// Nothing fails: misses only cost stars (restock-rush.js rushStars), and the belt's motion is restock-rush.js's too.
+// Stock the shelves: the back room mini-game (Kevin, 2026-12-07). A delivery rolls in on a conveyor one item at a
+// time under an oak shelving unit; tap a shelf to send the front item there. The first of a product can go on any
+// empty shelf and makes it that product's shelf; the rest of that product belongs with it. A shelf that holds
+// something else, a second shelf for a product that has one, or an item off the end of the belt is a miss.
+// Nothing fails: misses only cost stars, and stars set the pay.
 //
-// Pure rules: restock-belt-ui.js draws it. A plan is {stage,items,ramp} like a rush plan, with items[i]={kind,at} and
-// `kind` an index into the product pictures.
+// Pure rules: restock-belt-ui.js draws it on the card from restock-shell.js. A plan is {stage,items,ramp}, with
+// items[i]={kind,at}: `kind` an index into the product pictures, `at` the second it comes onto the belt.
 
 // How it grows with restocks done: products in the delivery and bins on the rack (always the same number, so no
 // shelf is left empty: Kevin, 2026-12-07), then the belt's speed and the gap between items at the start and the end.
@@ -38,3 +38,29 @@ export function beltPlace(plan,state,i,bin){if(!beltFits(plan,state,i,bin))retur
 // Stars are the misses you can still afford (Kevin's notes, 2026-12-07: one miss must not show three stars):
 // none keeps all three, one or two keeps two, three or more leaves one.
 export function beltStars(misses){return misses<1?3:misses<3?2:1;}
+// How far the belt has run by time t, in belt lengths: its speed climbs evenly until the last item is on, then holds.
+export function beltRun(plan,t){const [v0,v1]=plan.stage.speed,T=plan.ramp,u=Math.max(0,Math.min(T,t));
+  return v0*u+(v1-v0)*u*u/(2*T)+v1*Math.max(0,t-T);}
+// Where item i is at time t: under 0 not yet on, 0 the start of the belt, 1 the end (off it).
+export function itemAt(plan,i,t){return t<plan.items[i].at?-1:beltRun(plan,t)-beltRun(plan,plan.items[i].at);}
+// When the last item would run off: the longest the round can last.
+export function beltLength(plan){const last=plan.items[plan.items.length-1].at,[,v1]=plan.stage.speed;return last+1/v1;}
+// What a delivery pays, in seconds of the shop's income by stars (canopy reward sizing: a floor call is 10 to 28 s
+// for 3 s of work, an event tip 30 to 90 s). Never under $100.
+export const PAY_SECONDS=[40,60,90];
+export function restockPay(income,stars){const s=PAY_SECONDS[Math.max(1,Math.min(3,stars))-1];
+  return Math.max(100,Math.round(Math.max(0,Number.isFinite(income)?income:0)*s));}
+// Deliveries come on played time: the first of a save after 4 minutes, then one every 10; its chip waits 2 minutes.
+// Saved as state.restock: deliveries done, seconds to the next, seconds the waiting chip has left, and whether the
+// player has been told what the chip is.
+export const DELIVERY_FIRST=240,DELIVERY_EVERY=600,DELIVERY_WAITS=120;
+export function migrateRestock(old){const o=old&&typeof old==='object'?old:{},num=(v,d,lo,hi)=>Number.isFinite(Number(v))?Math.max(lo,Math.min(hi,Number(v))):d;
+  return {done:Math.floor(num(o.done,0,0,1e6)),next:num(o.next,DELIVERY_FIRST,0,DELIVERY_EVERY),left:num(o.left,0,0,DELIVERY_WAITS),told:o.told===true};}
+// Runs the delivery clock by `dt` played seconds (`hold` while its card is open). Returns 'here' when one pulls up
+// and 'gone' when its chip runs out untouched.
+export function tickDelivery(r,dt,hold=false){if(!(dt>0)||hold)return '';
+  if(r.left>0){r.left=Math.max(0,r.left-dt);if(r.left===0){r.next=DELIVERY_EVERY;return 'gone';}return '';}
+  r.next=Math.max(0,r.next-dt);if(r.next===0){r.left=DELIVERY_WAITS;return 'here';}return '';}
+// A delivery shelved: it counts, and the next one is a full wait away.
+export function deliveryDone(r){r.done++;r.left=0;r.next=DELIVERY_EVERY;}
+

@@ -1,13 +1,10 @@
-// Stock the shelves on the card (rules in restock-belt.js, belt motion in restock-rush.js, the card in
-// restock-shell.js), built from Kevin's own art sheets (2026-12-07, public/icons/restock/kit): the lit oak shelving
+// Stock the shelves on the card (rules in restock-belt.js, the card in restock-shell.js), built from Kevin's own art sheets (2026-12-07, public/icons/restock/kit): the lit oak shelving
 // unit, the green conveyor machine, the reel counter, the stars, the coin stack, the brass lamp, the green wall
 // panelling and oak floor, and fifteen products. Products come out of the machine's tunnel and ride the belt; tapping
 // a shelf sends the front one there (any item can also be dragged to a shelf).
 import {createShell} from './restock-shell.js';
 import {tieLast} from './no-lone-words.js';
-import {beltRun,itemAt} from './restock-rush.js';
-import {restockPay} from './restock.js';
-import {BELT_STAGES,BELT_PLACES,beltStageIndex,beltPlan,beltStart,beltPlace,beltStars} from './restock-belt.js';
+import {BELT_STAGES,BELT_PLACES,beltStageIndex,beltPlan,beltStart,beltPlace,beltStars,beltRun,itemAt,restockPay} from './restock-belt.js';
 
 // The products on the first sheet, in its reading order (kit/p0.webp on).
 const NAMES=['Green flower','Purple flower','Orange flower','Gummies','Pre-rolls','Green tincture','Amber tincture','Cream','Candle','Balm','Bag','Flower pouch','Gummy pouch','Gift box','Kraft box'];
@@ -27,7 +24,9 @@ export function mountBelt({income,format,pay,done=()=>0,haptic=()=>{},sound=()=>
   const kit=k=>art('kit/'+k),coinArt=kit('coins');
   const shell=createShell({id:'beltModal',title:'Stock the shelves',income,format,pay,onClose,coinArt,closeLabel:'Close stock the shelves',collectLabel:'Collect Reward'}),stage=shell.stage;
   stage.classList.add('kit');
-  ['star','star-empty','conveyor','wall','floor','shelf4','shelf6'].forEach(k=>shell.wrap.style.setProperty('--kit-'+k,'url("'+kit(k)+'")'));
+  // The pictures the stylesheet draws with: whole addresses, because a url in a custom property is read from wherever
+  // the rule that uses it lives.
+  ['star','star-empty','conveyor','wall','floor','shelf4','shelf6'].forEach(k=>shell.wrap.style.setProperty('--kit-'+k,'url("'+new URL(kit(k),document.baseURI).href+'")'));
   stage.innerHTML='<span class="kit-lamp"><img src="'+kit('lamp')+'" alt="" draggable="false"></span><div class="kit-room"><div class="kit-unit"></div></div>'+
     '<div class="kit-floor"><div class="kit-belt"><img class="kit-conv" src="'+kit('conveyor')+'" alt="" draggable="false"><img class="kit-conv-front" src="'+kit('conveyor-front')+'" alt="" draggable="false">'+
     '<i class="kit-tread"></i><span class="kit-counter" role="img"><b></b><b></b><b></b></span></div><p class="belt-sum" hidden></p></div>'+

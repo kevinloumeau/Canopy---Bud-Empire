@@ -1,16 +1,12 @@
-// The card both back room puzzles play in (restock-rush-ui.js, restock-pack-ui.js): the store's forest-glass dialog
+// The card the back room mini-game plays in (restock-belt-ui.js): the store's forest-glass dialog
 // with a title, the three-star meter, one optional line of help, a warm stockroom stage for the puzzle itself, and one
 // footer that is the Start button, then what the job pays right now, then the cream Collect button.
 // The puzzle draws inside `stage` and tells the shell its stars; the shell owns opening, closing and paying.
 import {manageDialog} from './dialog-focus.js';
 import {tieLast} from './no-lone-words.js';
-import {restockPay} from './restock.js';
+import {restockPay} from './restock-belt.js';
 
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2l3 6.2 6.8 1-4.9 4.8 1.2 6.8L12 17.8 5.9 21l1.2-6.8L2.2 9.4l6.8-1z"/></svg>';
-// Where the product pictures live (Kevin's own renders, trimmed by the art step into public/icons/restock).
-export const PRODUCTS=['jar','prerolls','edibles','tee','box','tote','cap','carton','bag'];
-export const PRODUCT_NAMES=['Flower','Pre-rolls','Edibles','Merch','Boxes','Totes','Caps','Cartons','Bags'];
-
 export function createShell({id,title,income,format,pay,onClose=()=>{},coinArt='icons/3d/goal-coin.png',closeLabel='Close',collectLabel=''}){
   const wrap=document.createElement('div');wrap.className='restock-wrap';wrap.id=id;wrap.hidden=true;
   wrap.innerHTML='<div class="restock" role="dialog" aria-modal="true" aria-labelledby="'+id+'Title">'+
