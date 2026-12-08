@@ -438,7 +438,8 @@
 .kit-slots i::before{content:'';position:absolute;left:16%;right:16%;bottom:1%;height:15%;border-radius:50%;background:#4a260c38;transition:background .2s ease}
 .kit-slots i.is-in::before{left:8%;right:8%;background:#2a140673;filter:blur(1.5px)}
 .kit-slots img{position:absolute;left:-4%;bottom:5%;width:108%;height:108%;object-fit:contain;object-position:50% 100%;filter:saturate(1.1) drop-shadow(0 1.5px 1px #2a140680);transform-origin:50% 100%}
-.kit-slots i.is-in:not(.is-set) img{animation:shelf-pop .3s cubic-bezier(.3,1.5,.5,1)}
+.kit-slots i.is-in:not(.is-set) img{animation:kit-land .28s cubic-bezier(.3,1.3,.5,1)}
+@keyframes kit-land{0%{transform:scale(1.07,.88)}55%{transform:scale(.96,1.06)}100%{transform:none}}
 .kit-unit.is-ready .kit-bin:not(.is-full)::after{animation:kit-invite 1.3s ease-in-out infinite}
 .kit-unit.is-nudge .kit-bin:not(.is-full){animation:kit-hop .32s cubic-bezier(.3,1.5,.5,1)}
 .kit-bin.is-over::after{box-shadow:0 0 0 2.5px #fff5d6,0 0 12px #fff5d680;animation:none!important}
@@ -502,3 +503,15 @@
 @media(max-height:720px){.kit-lamp{--kit-head:26px}.kit-lamp img,.kit-lamp::after{display:none}}
 @media(prefers-reduced-motion:reduce){.kit-unit .kit-bin,.kit-unit .kit-bin::after,.kit-slots,.kit-slots img,#beltModal .restock-star::before{animation:none!important}}
 .restock-stage.kit .belt-how[hidden]{display:none}
+/* Motion: the flight to a shelf place is run from restock-belt-ui.js; these are the resting rules around it. */
+.restock-stage.kit .rush-item.is-fly,.restock-stage.kit .rush-item.is-bad{z-index:6;pointer-events:none;opacity:1;transition:none;will-change:transform}
+.restock-stage.kit .rush-item.is-fly img{filter:saturate(1.1) drop-shadow(0 7px 4px #0b0d0c73)}
+.restock-stage.kit .rush-item.is-bad img{filter:grayscale(.6) drop-shadow(0 3px 2px #0b0d0c80)}
+.kit-tread{position:absolute;z-index:1;left:25.5%;top:36%;width:71.5%;height:21%;border-radius:0 40px 40px 0;background:repeating-linear-gradient(104deg,#fff0 0 34px,#ffffff17 34px 37px,#0000002e 37px 39px,#fff0 39px 62px);-webkit-mask-image:linear-gradient(90deg,#0000,#000 14%,#000 88%,#0000);mask-image:linear-gradient(90deg,#0000,#000 14%,#000 88%,#0000);pointer-events:none}
+.restock-stage.kit.is-done .kit-tread,.restock-stage.kit.is-done .kit-counter{visibility:hidden}
+.kit-counter b.is-tick{animation:kit-tick .2s cubic-bezier(.3,1.4,.5,1)}
+@keyframes kit-tick{0%{transform:translateY(-55%);opacity:.2}}
+#beltModal .restock-star.is-lost::before{animation:kit-lose .45s ease-out}
+@keyframes kit-lose{0%{transform:scale(1.35) rotate(-14deg);filter:brightness(1.6)}40%{transform:scale(.8) rotate(8deg)}100%{transform:none}}
+.kit-bin:active::after{box-shadow:0 0 0 2.5px #fff5d6cc}
+@media(prefers-reduced-motion:reduce){.kit-counter b,#beltModal .restock-star.is-lost::before{animation:none!important}}
