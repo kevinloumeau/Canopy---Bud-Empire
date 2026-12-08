@@ -74,6 +74,8 @@ import {mountBelt} from './restock-belt-ui.js';
 import {migrateRestock,tickDelivery,deliveryDone} from './restock-belt.js';
 import {CAMPAIGNS,freshMarketing,migrateMarketing,lift as marketingLift,runLeft as marketingRunLeft,restLeft as marketingRestLeft,phase as marketingPhase,price as marketingPrice,launch as launchCampaign,clock as marketingClock,MIN_LIFT as MARKETING_MIN_LIFT} from './marketing.js';
 import {freeReady,welcomeReady} from './spin.js';
+import {mountAlbum} from './album-ui.js';
+import {ALBUM_TOKENS,CARD_IDS,cardSet,cardType,dealCard,albumFull,collectAlbum,setPay,albumPay,repeatPay} from './strain-album.js';
 import {FIRST_SHIFT,freshFirstShift,migrateFirstShift,startFirstShift,tickFirstShift,recapDue,recapTotals} from './first-shift.js';
 import {avatarId,workSpots,createWalker,sendTo,sendToSpot,floorSpot,stepWalker,handsOn,migrateManager,CALLS,CALL_LASTS,CALL_WORK,managerLevel,levelProgress,handsOnAt,callPay,createCalls,tickCalls} from './manager.js';
 import {createPurchases} from './purchases.js';
@@ -416,6 +418,7 @@ if(/[?&]ui=kit(&|$)/.test(location.search))mountUiKit();
       ['#f0cf7f',icon('M12 2.5l2.7 6 6.5.6-4.9 4.3 1.5 6.4L12 16.4l-5.8 3.4 1.5-6.4L2.8 9.1l6.5-.6Z',true),'VIPs','Top boutique']];
     return tiles.map(function(t){return '<li style="--tint:'+t[0]+'"><i>'+t[1]+'</i><b>'+t[2]+'</b><small>'+t[3]+'</small></li>'}).join('')}
   var menuBoard=document.querySelector('[data-pane="flowers"] .menu-board');
+  var albumButton=null;
   var menuViews=document.createElement('div');menuViews.className='menu-views';menuViews.setAttribute('role','tablist');menuViews.setAttribute('aria-label','Menu views');
   menuViews.innerHTML='<button type="button" role="tab" data-menu-view="strains">Strains</button><button type="button" role="tab" data-menu-view="breed">Breed</button>';
   // The Strains / Breed switch and a small "How the menu works" button ride in the sheet's header, beside the Menu
@@ -424,6 +427,11 @@ if(/[?&]ui=kit(&|$)/.test(location.search))mountUiKit();
   if(sheetHead){sheetHead.insertBefore(menuViews,$('panelExpand'));
     if(menuGuide){var guidePop=document.createElement('ul');guidePop.className='menu-guide-pop';guidePop.id='menuGuide';guidePop.hidden=true;guidePop.setAttribute('aria-label','How the menu works');menuBoard.prepend(guidePop);menuGuide.remove();
       var guideButton=document.createElement('button');guideButton.type='button';guideButton.className='menu-info';guideButton.setAttribute('aria-label','How the menu works');guideButton.setAttribute('aria-controls','menuGuide');guideButton.setAttribute('aria-expanded','false');guideButton.textContent='i';sheetHead.insertBefore(guideButton,menuViews);
+      // The strain album's own button sits beside it: the album is kept with the strains (strain-album.js), and the
+      // button wears a lime dot while a card has not been looked at.
+      albumButton=document.createElement('button');albumButton.type='button';albumButton.className='menu-info menu-album';albumButton.id='menuAlbum';albumButton.setAttribute('aria-label','Strain album');albumButton.title='Strain album';
+      albumButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="3.5" width="11" height="15" rx="2" transform="rotate(8 12 11)"/><path d="M5 8.5v10a2 2 0 0 0 2 2h7"/></svg>';
+      albumButton.onclick=function(){if(albumUI){albumUI.open();haptic('select')}};sheetHead.insertBefore(albumButton,menuViews);
       var showGuide=function(open){if(open&&!guidePop.firstChild)guidePop.innerHTML=menuGuideTiles();guidePop.hidden=!open;menuBoard.classList.toggle('is-guide-open',open);guideButton.setAttribute('aria-expanded',String(open))};
       guideButton.onclick=function(){showGuide(guidePop.hidden)};
       document.addEventListener('pointerdown',function(e){if(!guidePop.hidden&&!e.target.closest('.menu-guide-pop,.menu-info'))showGuide(false)},true)}}
@@ -3459,15 +3467,18 @@ var CUSTOMER_MODELS=['beanie-character','colorful-jacket','gray-blazer','plaid-s
   // event with a ring that fills as its goal does, then rush and boost, each with a ring that drains. The row wraps
   // instead of overlapping, and toasts hang under it, so nothing up there ever covers anything else.
   var laneStatus=$('laneStatus'),topLane=$('topLane');
-  function laneChip(id,cls){var el=document.createElement(/contract-pill|store-pill|spin-pill|call-pill|restock-pill/.test(cls)?'button':'div');el.id=id;el.className='lane-chip '+cls;el.hidden=true;if(el.tagName==='BUTTON')el.type='button';else el.setAttribute('role','status');laneStatus.appendChild(el);return el}
+  function laneChip(id,cls){var el=document.createElement(/contract-pill|store-pill|spin-pill|call-pill|restock-pill|album-pill/.test(cls)?'button':'div');el.id=id;el.className='lane-chip '+cls;el.hidden=true;if(el.tagName==='BUTTON')el.type='button';else el.setAttribute('role','status');laneStatus.appendChild(el);return el}
   var RING='<svg class="chip-ring" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><circle class="chip-ring-fill" cx="10" cy="10" r="7.5" pathLength="100"/></svg>';
   var BOLT='<svg class="chip-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>';
-  var contractPill=laneChip('contractPill','contract-pill'),rushPeak={rush:0,boost:0},rushPill=laneChip('rushPill','rush-pill'),boostPill=laneChip('boostPill','rush-pill boost-pill'),storePill=laneChip('storeBoostPill','rush-pill store-pill'),spinPill=laneChip('spinPill','spin-pill'),callPill=laneChip('callPill','call-pill'),restockPill=laneChip('restockPill','restock-pill'),laneRight=0;
+  var contractPill=laneChip('contractPill','contract-pill'),rushPeak={rush:0,boost:0},rushPill=laneChip('rushPill','rush-pill'),boostPill=laneChip('boostPill','rush-pill boost-pill'),storePill=laneChip('storeBoostPill','rush-pill store-pill'),spinPill=laneChip('spinPill','spin-pill'),callPill=laneChip('callPill','call-pill'),restockPill=laneChip('restockPill','restock-pill'),albumPill=laneChip('albumPill','album-pill'),laneRight=0;
   // Deliveries (restock-belt.js): about every ten played minutes a Delivery chip waits two minutes in the lane, and a
   // tap opens Stock the shelves. It is never a pop-up, it never comes while the game is paused, away, in a branch or in
   // the start guide, and its clock stands still while its card is open. `?restock` keeps the chip up for testing.
   var RESTOCK_PREVIEW=/[?&]restock\b/.test(location.search),restockUI=null,BOX='<svg class="chip-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8 12 3.5 20.5 8v8.5L12 21l-8.5-4.5zM3.5 8l8.5 4.5L20.5 8M12 12.5V21"/></svg>';
   restockPill.onclick=function(){if(restockUI){restockUI.open();haptic('select')}};restockPill.title='Delivery · stock the shelves';
+  // The strain album's chip (strain-album.js): up while a card has not been looked at, or the full album waits to be collected.
+  var CARD='<svg class="chip-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="3.5" width="11" height="15" rx="2" transform="rotate(8 12 11)"/><path d="M5 8.5v10a2 2 0 0 0 2 2h7"/></svg>';
+  albumPill.onclick=function(){if(albumUI){albumUI.open();haptic('select')}};albumPill.title='Strain album';
   // The first shift (first-shift.js): a new shop's first minutes are authored. Its clock runs on played time like the
   // delivery's; a cue sends the first big spender in at once and brings the first delivery forward, and when the shift
   // is over a card adds it up. The card waits for any open dialog to close first.
@@ -3509,7 +3520,7 @@ var CUSTOMER_MODELS=['beanie-character','colorful-jacket','gray-blazer','plaid-s
   var SPIN_ICON='<svg class="chip-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8.5" stroke="currentColor" stroke-width="1.8"/><path d="M12 13V4.5M12 13l7.4 4.2M12 13l-7.4 4.2" stroke="currentColor" stroke-width="1.6"/><path d="M9.5 1.5h5L12 5z" fill="currentColor"/></svg>';
   var MEDAL='<svg class="chip-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h4l1.6 4.2L14.2 2h3.8l-3.3 7.1A6 6 0 1 1 9.3 9L7 2Zm5 9.2-1.2 2.5-2.7.3 2 1.8-.6 2.7 2.5-1.4 2.5 1.4-.6-2.7 2-1.8-2.7-.3z" fill-rule="evenodd"/></svg>';
   function chipText(el,label,time){if(el.dataset.label!==label){el.dataset.label=label;el.innerHTML=(el===contractPill?RING:el===boostPill?MEDAL:el===spinPill?SPIN_ICON:BOLT)+'<span class="chip-name"></span><span class="chip-time"></span>';el.querySelector('.chip-name').textContent=label}var t=el.querySelector('.chip-time');if(t.textContent!==time)t.textContent=time}
-  function stackPills(){topLane.classList.toggle('has-chips',!(contractPill.hidden&&rushPill.hidden&&boostPill.hidden&&storePill.hidden&&spinPill.hidden&&callPill.hidden&&restockPill.hidden));laneRight=laneStatus.getBoundingClientRect().right-world.getBoundingClientRect().left}
+  function stackPills(){topLane.classList.toggle('has-chips',!(contractPill.hidden&&rushPill.hidden&&boostPill.hidden&&storePill.hidden&&spinPill.hidden&&callPill.hidden&&restockPill.hidden&&albumPill.hidden));laneRight=laneStatus.getBoundingClientRect().right-world.getBoundingClientRect().left}
   // A floor call whose station is off the map strip shows here instead of over the station (updateCallTag).
   callPill.onclick=function(){var c=managerCalls.call;if(!c)return;managerGo(c.station);haptic('select');render.invalidated=true};
   function spenderInShop(){for(var i=0;i<customers.length;i++){var c=customers[i];if(c.bigSpender&&!c.tapped&&c.phase!=='leaving'&&c.phase!=='lounge')return c}return null}
@@ -3537,7 +3548,7 @@ var CUSTOMER_MODELS=['beanie-character','colorful-jacket','gray-blazer','plaid-s
     if(cost(last[0],last[1])<=bestCost*1.2+40)best=last;
     return eventTagShift.last=best}
   function updateSpenderTag(branch){var c=branch?null:spenderInShop();spenderTag.hidden=!c;if(c){dressEventTag(c.shopEvent||'spender');var pos=project(c.x,2.75,c.z),shift=eventTagShift(pos.x,pos.y);spenderTag.style.transform='translate3d('+(pos.x+shift[0])+'px,'+(pos.y+shift[1])+'px,0) translate(-50%,-100%)'}
-    var rush=state.rushTime>0,boost=state.empire.contracts.boost>0,was=[contractPill.hidden,rushPill.hidden,boostPill.hidden,storePill.hidden,spinPill.hidden,restockPill.hidden].join();
+    var rush=state.rushTime>0,boost=state.empire.contracts.boost>0,was=[contractPill.hidden,rushPill.hidden,boostPill.hidden,storePill.hidden,spinPill.hidden,restockPill.hidden,albumPill.hidden].join();
     rushPeak.rush=rush?Math.max(rushPeak.rush,state.rushTime):0;rushPeak.boost=boost?Math.max(rushPeak.boost,state.empire.contracts.boost):0;
     rushPill.hidden=!rush;if(rush){chipText(rushPill,'Rush',state.rushTime>99?clockLabel(state.rushTime):Math.ceil(state.rushTime)+'s');burstRing(rushPill,state.rushTime/rushPeak.rush)}
     boostPill.hidden=!boost;if(boost){chipText(boostPill,'Boost',clock(state.empire.contracts.boost*1000/Math.max(1,state.gameSpeed||1)));burstRing(boostPill,state.empire.contracts.boost/rushPeak.boost)}
@@ -3553,7 +3564,9 @@ var CUSTOMER_MODELS=['beanie-character','colorful-jacket','gray-blazer','plaid-s
     if(delivery){if(restockPill.dataset.label!=='Delivery'){restockPill.dataset.label='Delivery';restockPill.innerHTML=BOX+'<span class="chip-name">Delivery</span><span class="chip-time"></span>'}
       var waits=state.restock.left>0?clock(state.restock.left*1000):'',time=restockPill.querySelector('.chip-time');if(time.textContent!==waits)time.textContent=waits;
       var says='Delivery'+(waits?', '+waits+' left':'')+'. Stock the shelves';if(restockPill.getAttribute('aria-label')!==says)restockPill.setAttribute('aria-label',says)}
-    if([contractPill.hidden,rushPill.hidden,boostPill.hidden,storePill.hidden,spinPill.hidden,restockPill.hidden].join()!==was)stackPills()}
+    var album=state.store.album,albumNews=state.shopOpen&&!branch&&!(albumUI&&albumUI.isOpen)&&(albumFull(album)?'Album full':album.fresh.length>1?album.fresh.length+' new cards':album.fresh.length?'New card':'');albumPill.hidden=!albumNews;if(albumButton)albumButton.classList.toggle('has-new',albumFull(album)||album.fresh.length>0);
+    if(albumNews&&albumPill.dataset.label!==albumNews){albumPill.dataset.label=albumNews;albumPill.innerHTML=CARD+'<span class="chip-name">'+albumNews+'</span><span class="chip-time"></span>';albumPill.setAttribute('aria-label',albumNews+'. Open the strain album')}
+    if([contractPill.hidden,rushPill.hidden,boostPill.hidden,storePill.hidden,spinPill.hidden,restockPill.hidden,albumPill.hidden].join()!==was)stackPills()}
   // The manager's name tag: you are the manager, so a small glass pill over their head says "You", with the station
   // they are working and its hands-on speed in lime (or where they are walking to). Together with the lime ring on the
   // floor under them (map3d.js updateYouMarker) it picks them out from the crew. A tap explains what the manager does.
@@ -4662,7 +4675,7 @@ var CUSTOMER_MODELS=['beanie-character','colorful-jacket','gray-blazer','plaid-s
   // Short goals and management live in the existing tray; map gestures remain free.
   // Ads go through one wrapper: with Ad-free rewards (store.js) every ad button pays at once, without an ad, and still
   // counts against the same daily cap.
-  var purchases=createPurchases(),rawAds=createAds(),storeUI=null,spinUI=null;
+  var purchases=createPurchases(),rawAds=createAds(),storeUI=null,spinUI=null,albumUI=null;
   var ads={get available(){return !!rewardWay(state.store,rawAds.available)},get free(){return state.store.owned.adfree===true},show:function(){return state.store.owned.adfree?Promise.resolve(true):rawAds.show()}};
   var today=document.querySelector('[data-empire-section="today"]');
   today.innerHTML='<section id="returnSummary" hidden><div class="return-medal" aria-hidden="true"><span class="return-rays"></span><span class="return-coin"><svg viewBox="0 0 24 24"><path d="M12 21V11M12 14C3 14 3 7 3 7s9-1 9 7ZM12 11c0-8 9-9 9-9s0 9-9 9Z"/></svg></span></div><p class="return-kicker">Your crew kept selling</p><p id="returnTotal"></p><div id="returnTime" class="return-chips"></div><div id="returnNews" hidden><p class="return-kicker">While you were out</p><ul></ul></div><ul id="returnEarnings"></ul><button id="returnGoals" type="button"></button><button id="returnDaily" type="button" hidden></button><button id="returnDouble" type="button" hidden></button><button id="dismissReturn" type="button">Collect rewards</button></section><h2>Next steps</h2><p id="nextInvestment"></p><div id="shortGoals"></div><section class="reputation"><h2 class="empire-section-heading">Reputation</h2><div class="reputation-summary"><strong id="reputationStatus"></strong><span id="reputationNext"></span></div><progress id="reputationProgress" max="60" value="0" aria-label="Customer reputation"></progress><section class="reputation-guide" aria-labelledby="customerGuideTitle">'+customerGuideMarkup()+'</section></section>';
@@ -5029,13 +5042,33 @@ var CUSTOMER_MODELS=['beanie-character','colorful-jacket','gray-blazer','plaid-s
     if(p.coffee){var crews=dealCrews();
       if(crews.length)crews.forEach(function(i){state.abilities.active[i]=ABILITY_SECONDS;state.abilities.recharge[i]=ABILITY_RECHARGE});else{cash=Math.max(50,Math.round(incomeRate()*600));label='10 min of sales'}}
     if(cash){add(cash,true);label+=' · +'+fmt(cash)}
-    if(!state.firstShift.spin)state.firstShift.spin=p.id;telemetry.send('spin',{prize:p.id});notify('LUCKY SPIN · '+label.toUpperCase(),'upgrade');upgradeFx.pop();return label}
+    if(!state.firstShift.spin)state.firstShift.spin=p.id;telemetry.send('spin',{prize:p.id});notify('LUCKY SPIN · '+label.toUpperCase(),'upgrade');upgradeFx.pop();dealAlbumCard('spin');return label}
   spinUI=mountSpin({getState:function(){return state},ads:ads,format:fmt,incomeRate:incomeRate,pay:spinPay,changed:function(){save();renderUI();if(storeUI)storeUI.render()},notify:notify,haptic:haptic,sound:function(k){playSound(k,state.sound)}});
+  // The strain album (strain-album.js): every delivery stocked and every lucky spin deals one card. A new card goes in
+  // the album and shows in the lane as a chip; a card that finishes a set pays 30 minutes of sales at once; a repeat
+  // pays two minutes. The full album is collected in its dialog for the jackpot, and the next album starts.
+  function albumCardName(id){return STRAINS[cardSet(id)].name+' '+FORMATS[cardType(id)].name.toLowerCase()}
+  function dealAlbumCard(source){var a=state.store.album,got=dealCard(a,Math.random(),Math.random()),cash=0;
+    if(!got.isNew){cash=repeatPay(incomeRate());add(cash,true);notify(tieLast('REPEAT CARD · +'+fmt(cash)),'upgrade')}
+    else if(got.set!==null){cash=setPay(incomeRate());add(cash,true);notify(tieLast('SET COMPLETE · '+STRAINS[got.set].name.toUpperCase()+' · +'+fmt(cash)),'upgrade')}
+    else notify(tieLast('NEW CARD · '+albumCardName(got.id).toUpperCase()),'upgrade');
+    telemetry.send('album_card',{card:got.id,fresh:got.isNew,source:source});if(got.full)telemetry.send('album_full',{cards:a.cards});
+    if(albumUI)albumUI.render();return got}
+  function albumCollect(){var a=state.store.album,cash=albumPay(incomeRate());if(!collectAlbum(a))return 0;
+    add(cash,true);state.store.tokens+=ALBUM_TOKENS;telemetry.send('album_done',{albums:a.done,cards:a.cards});
+    notify(tieLast('ALBUM COMPLETE · +'+fmt(cash)+' · +'+ALBUM_TOKENS+' BOOST'),'upgrade','fanfare');upgradeFx.pop();haptic('firm');save();renderUI();if(storeUI)storeUI.render();return cash}
+  albumUI=mountAlbum({getState:function(){return state},strains:STRAINS,types:FORMATS,collect:albumCollect,changed:function(){save();renderUI()},haptic:haptic,sound:function(k){playSound(k,state.sound)}});
+  // For screenshots and tests: fill the album with `have` cards (a number, or a list of ids), mark `fresh` ones new, and open it.
+  window.__canopyAlbum=function(options){options=options||{};var a=state.store.album;
+    if(options.have!==undefined)a.have=Array.isArray(options.have)?options.have.slice():CARD_IDS.slice(0,options.have);
+    a.fresh=(options.fresh||[]).filter(function(id){return a.have.indexOf(id)>=0});if(options.done!==undefined)a.done=options.done;
+    if(options.deal)for(var i=0;i<options.deal;i++)dealAlbumCard('test');
+    if(options.open!==false)albumUI.open();renderUI();return JSON.parse(JSON.stringify(a))};
   // Stock the shelves pays seconds of income by stars, like a floor call, counts toward the manager's level like one,
   // and each delivery done deals a bigger rack (restock-belt.js BELT_STAGES).
   restockUI=mountBelt({income:incomeRate,format:fmt,done:function(){return state.restock.done},haptic:haptic,sound:function(k){playSound(k==='miss'?'denied':k,state.sound)},
     pay:function(amount,stars){var before=managerLv();deliveryDone(state.restock);if(!state.firstShift.delivery)state.firstShift.delivery=Math.max(1,stars||1);state.manager.xp++;add(amount,true);telemetry.send('restock',{stars:stars,done:state.restock.done});
-      notify(tieLast('SHELVES STOCKED · +'+fmt(amount)),'upgrade');upgradeFx.pop();var now=managerLv();if(now>before)notify(tieLast('MANAGER LV '+now+' · Hands-on '+handsOnAt(now)+'×, calls pay more'),'upgrade');save();renderUI()}});
+      notify(tieLast('SHELVES STOCKED · +'+fmt(amount)),'upgrade');upgradeFx.pop();dealAlbumCard('delivery');var now=managerLv();if(now>before)notify(tieLast('MANAGER LV '+now+' · Hands-on '+handsOnAt(now)+'×, calls pay more'),'upgrade');save();renderUI()}});
   // For screenshots and tests: open it at a stage and jump it along (restock-belt-ui.js debug).
   window.__canopyRestock=function(options){options=options||{};restockUI.open(options);return restockUI.debug(options)};
   // The tip jar fills with real seconds of play while the shop is open and on screen (store.js fillJar).

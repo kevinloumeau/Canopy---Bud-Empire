@@ -1,0 +1,66 @@
+/* The strain album (album-ui.js): the store's glass dialog with four sets on one page, two by two. Each set wears its
+   strain's colour (--tint, as "r,g,b"); a card found is a tile in that colour with what it sells as, a card not found
+   yet is a dashed shadow. The jackpot bar under them fills as the album does; full, it is the dialog's one main button
+   (cream, like the free spin; brass stays the next buy's). */
+.modal.album{gap:12px}
+.modal.album .store-head{gap:8px}
+.modal.album .store-head h2{margin-right:auto}
+.modal.album .album-count{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;background:#ffffff0d;box-shadow:inset 0 0 0 1px var(--ui-edge);color:var(--ui-soft);font:700 12.5px/1 'Bricolage Grotesque',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.modal.album .album-count img{width:15px;height:15px;object-fit:contain}
+.modal.album .album-count b{color:var(--ui-ink);font-weight:700}
+.modal.album .album-count[hidden]{display:none}
+
+.modal.album .album-sets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0;padding:0;list-style:none}
+.modal.album .album-set{display:grid;gap:9px;min-width:0;padding:10px;border-radius:18px;background:linear-gradient(165deg,rgba(var(--tint),.16),rgba(var(--tint),.05) 70%),var(--ui-well);box-shadow:inset 0 0 0 1px rgba(var(--tint),.26)}
+.modal.album .album-set.is-done{box-shadow:inset 0 0 0 1.5px rgba(var(--tint),.75),0 0 16px rgba(var(--tint),.16)}
+.modal.album .album-set-head{display:flex;align-items:center;gap:6px;min-width:0;margin:0}
+.modal.album .album-set-head img{flex:0 0 24px;width:24px;height:24px;object-fit:contain;filter:drop-shadow(0 2px 2px #06180c80)}
+.modal.album .album-set-head b{min-width:0;overflow:hidden;font-size:12.5px;font-weight:700;line-height:1.15;letter-spacing:-.01em;white-space:nowrap;text-overflow:ellipsis;color:var(--ui-ink)}
+.modal.album .album-set{position:relative}
+.modal.album .album-set-tick{position:absolute;top:-6px;right:-5px;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:rgb(var(--tint));color:#123020;box-shadow:0 2px 5px #06180c80}
+.modal.album .album-set-tick svg{display:block;width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+
+.modal.album .album-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0}
+.modal.album .album-card{position:relative;display:grid;place-items:center;aspect-ratio:4/5;min-width:0;border-radius:11px;border:1.5px dashed #ffffff26;background:#00000024}
+.modal.album .album-card img{width:74%;height:74%;object-fit:contain;filter:brightness(0) invert(1);opacity:.13;pointer-events:none;user-select:none;-webkit-user-select:none}
+.modal.album .album-card.is-have{border:0;background:linear-gradient(160deg,rgba(var(--tint),.62),rgba(var(--tint),.3));box-shadow:inset 0 1px 0 #ffffff47,inset 0 0 0 1px rgba(var(--tint),.5),0 4px 10px #06180c59}
+.modal.album .album-card.is-have img{filter:drop-shadow(0 3px 3px #06180c73);opacity:1}
+/* A new card turns in and wears a lime "New" until the album closes. */
+.modal.album .album-card.is-new{box-shadow:inset 0 1px 0 #ffffff47,0 0 0 2px var(--ui-leaf-glow),0 0 14px #a8dc5273;animation:album-turn .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * .12s + .12s)}
+.modal.album .album-card i{position:absolute;top:-7px;right:-5px;padding:3px 5px;border-radius:999px;background:var(--ui-leaf-glow);color:#123020;font:700 9px/1 'Bricolage Grotesque',system-ui,sans-serif;font-style:normal;letter-spacing:.02em;box-shadow:0 2px 4px #06180c80}
+@keyframes album-turn{from{transform:perspective(400px) rotateY(90deg) scale(.8);opacity:0}to{transform:none;opacity:1}}
+
+/* The jackpot: the trophy, what it pays, and how full the album is. Full: cream, "Collect". */
+.modal.album .album-jackpot{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;min-height:56px;margin:0;padding:6px 8px 6px 10px;overflow:hidden;border:0;border-radius:16px;background:var(--ui-well);box-shadow:inset 0 0 0 1px var(--ui-edge);color:var(--ui-ink);font:inherit;text-align:left;opacity:1}
+.modal.album .album-jackpot::before{content:'';position:absolute;inset:0;width:calc(var(--fill,0) * 100%);background:linear-gradient(90deg,#a8dc521a,#a8dc5238);transition:width .4s ease}
+.modal.album .album-jackpot>*{position:relative}
+.modal.album .album-jackpot img{width:36px;height:36px;object-fit:contain;filter:drop-shadow(0 3px 3px #06180c80)}
+.modal.album .album-jackpot-copy{display:grid;gap:2px;min-width:0}
+.modal.album .album-jackpot-copy b{font-size:15px;font-weight:700;line-height:1.15;letter-spacing:-.01em}
+.modal.album .album-jackpot-copy small{font-family:'Bricolage Grotesque',system-ui,sans-serif;font-size:12px;font-weight:600;line-height:1.2;letter-spacing:0;text-transform:none;color:var(--ui-soft)}
+.modal.album .album-jackpot-go{display:inline-flex;align-items:center;justify-content:center;min-width:56px;min-height:40px;padding:0 12px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--ui-edge);color:var(--ui-soft);font:700 13.5px/1 'Bricolage Grotesque',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.modal.album .album-jackpot.is-ready{background:linear-gradient(180deg,#f6ead0,#e8d4a6);box-shadow:inset 0 1px 0 #fff8e4;color:#2a2414;cursor:pointer}
+.modal.album .album-jackpot.is-ready::before{display:none}
+.modal.album .album-jackpot.is-ready .album-jackpot-copy small{color:#2a2414b8}
+.modal.album .album-jackpot.is-ready .album-jackpot-go{background:#2a2414;box-shadow:none;color:#f6ead0}
+.modal.album .album-jackpot.is-ready:active{transform:scale(.98)}
+.modal.album .album-note{margin:0;font-size:12px;line-height:1.35;color:var(--ui-soft);text-align:center;text-wrap:balance}
+.modal.album button:focus-visible{outline:2px solid var(--ui-ink);outline-offset:2px}
+.album-wrap.is-still .album-card.is-new{animation:none}
+@media(prefers-reduced-motion:reduce){.modal.album .album-card.is-new{animation:none}.modal.album .album-jackpot::before{transition:none}}
+
+/* The album chip in the top lane: a card and "New card", while one has not been looked at (or the album is full). */
+.lane-chip.album-pill{gap:6px;pointer-events:auto;cursor:pointer;color:var(--ui-leaf-glow)}
+.lane-chip.album-pill .chip-icon{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.lane-chip.album-pill .chip-time:empty{display:none}
+.lane-chip.album-pill:active{transform:scale(.97)}
+@media(hover:hover){.lane-chip.album-pill:hover{background:linear-gradient(180deg,var(--ui-sheen),transparent 40%),var(--ui-glass-strong)}}
+.guide-open .lane-chip.album-pill{display:none!important}
+
+/* The album's button in the Menu tab's header, beside "How the menu works" (menu-fit.css .menu-info gives the circle):
+   a card, with a lime dot while one has not been looked at. */
+.panel-header .menu-info.menu-album{position:relative;margin-left:0!important;font:inherit}
+.panel-header .menu-album svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+body[data-active-tray=flowers] .sheet:not(.collapsed) .panel-header .menu-album.has-new{color:var(--ui-leaf-glow);box-shadow:inset 0 0 0 1px #a8dc5273}
+.panel-header .menu-album.has-new::after{content:'';position:absolute;top:-2px;right:-2px;width:8px;height:8px;border-radius:50%;background:var(--ui-leaf-glow);box-shadow:0 0 0 2px #1d4a2c}
+.panel-header .menu-album::before{content:'';position:absolute;inset:-9px -5px}
